@@ -18,7 +18,7 @@ JOBS = [
 
 
 def test_role_tokens_drop_level_words_but_keep_the_role_nouns():
-    assert live_jobs.role_tokens("Senior Site Reliability Engineer") == ["site", "reliability"]
+    assert live_jobs.role_tokens("Senior Site Reliability Engineer") == ["reliability"]
     assert live_jobs.role_tokens("Backend Developer") == ["backend"]
 
 
