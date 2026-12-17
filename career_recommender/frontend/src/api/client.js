@@ -34,9 +34,13 @@ export default client;
 export function getApiErrorMessage(error, fallback = "Something went wrong.") {
   const detail = error.response?.data?.detail;
   if (detail) {
-    return Array.isArray(detail)
-      ? detail.map((item) => item.msg || String(item)).join(" ")
-      : detail;
+    if (Array.isArray(detail)) {
+      return detail.map((item) => item.msg || String(item)).join(" ");
+    }
+    if (typeof detail === "object") {
+      return detail.msg || fallback;
+    }
+    return detail;
   }
 
   if (error.request && !error.response) {

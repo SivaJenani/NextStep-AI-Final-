@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { applyForInternalJob, getJob } from "../api/client";
+import { applyForInternalJob, getJob, getApiErrorMessage } from "../api/client";
 
 const initialForm = {
   user_name: "",
@@ -33,7 +33,7 @@ export default function ApplyJob() {
         }
       } catch (error) {
         if (error?.code !== "ERR_CANCELED") {
-          setMessage(error.response?.data?.detail || "Unable to load this job.");
+          setMessage(getApiErrorMessage(error, "Unable to load this job."));
         }
       } finally {
         setLoading(false);
@@ -61,7 +61,7 @@ export default function ApplyJob() {
       setForm(initialForm);
       setMessage("Application submitted successfully.");
     } catch (error) {
-      setMessage(error.response?.data?.detail || "Unable to submit application.");
+      setMessage(getApiErrorMessage(error, "Unable to submit application."));
     } finally {
       setSubmitting(false);
     }

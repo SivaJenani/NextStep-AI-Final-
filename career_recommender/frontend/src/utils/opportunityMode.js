@@ -61,7 +61,14 @@ const STANDARD_ROLES = [
   "Product Support Engineer",
   "Marketing Associate",
   "Sales Associate",
-  "HR Specialist"
+  "HR Specialist",
+  "AI/ML Engineer",
+  "Cybersecurity Analyst",
+  "QA/Test Engineer",
+  "Mobile App Developer",
+  "Data Engineer",
+  "Cloud Engineer",
+  "Systems Engineer"
 ];
 
 const ALIAS_MAP = {
@@ -121,6 +128,14 @@ export function correctRoleSpelling(input) {
   // Check alias again on preprocessed input
   if (ALIAS_MAP[strippedInput]) {
     return ALIAS_MAP[strippedInput];
+  }
+
+  // 1b. Exact match on the normalised name, so a listed role keeps its own name
+  const exactRole = STANDARD_ROLES.find(
+    (role) => role.toLowerCase().replace(/[^a-z0-9]/g, "") === strippedInput,
+  );
+  if (exactRole) {
+    return exactRole;
   }
 
   // 2. Substring / Prefix Matching

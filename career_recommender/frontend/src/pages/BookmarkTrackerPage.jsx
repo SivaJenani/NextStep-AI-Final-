@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import { BookmarkSkeleton } from "../components/skeletons/PageSkeleton";
 import TailorResumeModal from "../components/TailorResumeModal";
 
@@ -109,7 +109,7 @@ export default function BookmarkTrackerPage() {
       setBookmarks(data);
       setMessage("");
     } catch (error) {
-      setMessage(error.response?.data?.detail || "Unable to load saved jobs.");
+      setMessage(getApiErrorMessage(error, "Unable to load saved jobs."));
     } finally {
       setLoading(false);
     }
@@ -172,7 +172,7 @@ export default function BookmarkTrackerPage() {
       );
       setMessage("Tracker updated.");
     } catch (error) {
-      setMessage(error.response?.data?.detail || "Unable to update tracker.");
+      setMessage(getApiErrorMessage(error, "Unable to update tracker."));
     } finally {
       setUpdatingId(null);
     }

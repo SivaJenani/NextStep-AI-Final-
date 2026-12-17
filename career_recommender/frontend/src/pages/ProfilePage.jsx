@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { Check } from "lucide-react";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { ProfileSkeleton } from "../components/skeletons/PageSkeleton";
 import { getOpportunityModeMismatch, correctRoleSpelling } from "../utils/opportunityMode";
@@ -27,12 +27,12 @@ const suggestedSkills = [
   "Python", "JavaScript", "TypeScript", "React", "Node.js", "FastAPI",
   "REST API", "SQL", "PostgreSQL", "Git", "GitHub", "Docker",
   "AWS", "Azure", "HTML", "CSS", "Testing", "Data Analysis",
-  "Communication", "Agile",
+  "Communication", "Agile", "Linux", "Cloud", "Machine Learning",
 ];
 
 const ROLE_OPTIONS_BY_DOMAIN = {
-  "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst"],
-  "Data & Analytics": ["Data Analyst", "Business Analyst", "Machine Learning Engineer"],
+  "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst", "AI/ML Engineer", "QA/Test Engineer", "Mobile App Developer", "Cloud Engineer", "Systems Engineer"],
+  "Data & Analytics": ["Data Analyst", "Business Analyst", "Machine Learning Engineer", "Data Engineer"],
   "Design & UX": ["UX Designer", "Product Designer", "UI Designer"],
   Marketing: ["Marketing Associate", "Digital Marketing Specialist", "SEO Specialist"],
   Sales: ["Sales Executive", "Business Development Executive", "Account Manager"],
@@ -86,11 +86,12 @@ function storageKey(user, key) {
   return `career_profile_${user?.id || user?.email || "local"}_${key}`;
 }
 
-function Field({ label, children, className = "" }) {
+function Field({ label, children, className = "", fieldRef, error }) {
   return (
-    <div className={className}>
+    <div className={className} ref={fieldRef}>
       <label className="field-label">{label}</label>
       {children}
+      {error && <p className="mt-1.5 text-sm font-semibold text-rose-600">{error}</p>}
     </div>
   );
 }
@@ -150,7 +151,7 @@ const ChevronDownIcon = () => (
   </svg>
 );
 
-function CustomSelect({ value, onChange, options, placeholder, className = "" }) {
+function CustomSelect({ value, onChange, options, placeholder, className = "", invalid = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -169,7 +170,9 @@ function CustomSelect({ value, onChange, options, placeholder, className = "" })
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
       <div
-        className="field-input flex cursor-pointer items-center justify-between text-sm"
+        className={`field-input flex cursor-pointer items-center justify-between text-sm${
+          invalid ? " border-rose-400 ring-2 ring-rose-300/70 focus:border-rose-400 focus:shadow-none" : ""
+        }`}
         onClick={() => setIsOpen(!isOpen)}
       >
         <span className={selectedOption ? "text-slate-900" : "text-slate-400"}>
@@ -278,6 +281,15 @@ function ComboBox({ value, onChange, options, placeholder, className = "", input
   );
 }
 
+// The backend parses these as numbers, so a field the form has no value for
+// must be left out of the payload instead of being sent as an empty string.
+const profilePayload = (form) => {
+  const payload = { ...form };
+  if (payload.years_of_experience === "") delete payload.years_of_experience;
+  if (payload.age === "") delete payload.age;
+  return payload;
+};
+
 export default function ProfilePage() {
   const { user, setUser } = useAuth() || {};
   const [form, setForm] = useState(emptyForm);
@@ -291,6 +303,8 @@ export default function ProfilePage() {
   const [profilePhoto, setProfilePhoto] = useState("");
   const [showSavedNotice, setShowSavedNotice] = useState(false);
   const savedNoticeTimer = useRef(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const fieldRefs = useRef({});
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -328,6 +342,27 @@ export default function ProfilePage() {
     setFullName(user?.full_name || "");
   }, [user]);
 
+  useEffect(() => {
+    setFieldErrors((current) => {
+      const next = { ...current };
+      let changed = false;
+      if (next.full_name && fullName.trim()) {
+        delete next.full_name;
+        changed = true;
+      }
+      if (next.experience_level && form.experience_level) {
+        delete next.experience_level;
+        changed = true;
+      }
+      if (next.mode && form.mode) {
+        delete next.mode;
+        changed = true;
+      }
+      return changed ? next : current;
+    });
+  }, [fullName, form.experience_level, form.mode]);
+
+
   useEffect(() => () => window.clearTimeout(savedNoticeTimer.current), []);
 
   const skills = useMemo(() => splitSkills(form.skills), [form.skills]);
@@ -363,6 +398,37 @@ export default function ProfilePage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    // The fields a save actually needs. Anything missing is pointed at instead
+    // of being reported as a bare error at the top of the page.
+    const missing = [];
+    if (!fullName.trim()) missing.push({ name: "full_name", label: "Full name" });
+    if (!form.experience_level) missing.push({ name: "experience_level", label: "Experience level" });
+    if (!form.mode) missing.push({ name: "mode", label: "Mode" });
+
+    if (missing.length) {
+      const [first, ...rest] = missing;
+      const summary = rest.length
+        ? `${first.label} is required. Also fill: ${rest.map((item) => item.label).join(", ")}.`
+        : `${first.label} is required.`;
+      const errors = Object.fromEntries(missing.map((item) => [item.name, `${item.label} is required.`]));
+      errors[first.name] = summary;
+      setFieldErrors(errors);
+
+      const target = fieldRefs.current[first.name];
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+        const control = target.querySelector("input, select, textarea");
+        if (control && typeof control.focus === "function") {
+          control.focus({ preventScroll: true });
+        }
+      }
+      return;
+    }
+
+    setFieldErrors({});
     setSaving(true);
     const correctedRole = correctRoleSpelling(form.desired_role);
     const updatedForm = { ...form, desired_role: correctedRole };
@@ -374,7 +440,7 @@ export default function ProfilePage() {
       }
       const { data: updatedUser } = await client.patch("/auth/profile", { full_name: trimmedName });
       setUser?.(updatedUser);
-      await client.post("/profile/create", updatedForm);
+      await client.post("/profile/create", profilePayload(updatedForm));
       toast.success("Profile saved successfully.", {
         position: "top-center",
         duration: 2500,
@@ -387,7 +453,7 @@ export default function ProfilePage() {
       window.clearTimeout(savedNoticeTimer.current);
       savedNoticeTimer.current = window.setTimeout(() => setShowSavedNotice(false), 2500);
     } catch (error) {
-      toast.error(error.response?.data?.detail || error.message || "Unable to save profile.");
+      toast.error(getApiErrorMessage(error, "Unable to save profile."));
     } finally {
       setSaving(false);
     }
@@ -413,7 +479,7 @@ export default function ProfilePage() {
         ...form,
         desired_role: correctRoleSpelling(form.desired_role),
       };
-      await client.post("/profile/create", updatedForm);
+      await client.post("/profile/create", profilePayload(updatedForm));
       setForm(updatedForm);
       const endpoint = updatedForm.mode === "internship" ? "/recommend/internships" : "/recommend/jobs";
       const { data } = await client.get(endpoint, {
@@ -424,7 +490,7 @@ export default function ProfilePage() {
       });
       setMatchPreview(data);
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Unable to build a match preview.");
+      toast.error(getApiErrorMessage(error, "Unable to build a match preview."));
     } finally {
       setPreviewLoading(false);
     }
@@ -438,7 +504,7 @@ export default function ProfilePage() {
       });
       toast.success(data.message || "Notification subscription saved.");
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Unable to save notification preferences.");
+      toast.error(getApiErrorMessage(error, "Unable to save notification preferences."));
     }
   };
 
@@ -573,14 +639,18 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-7 grid gap-5 lg:grid-cols-2">
-            <Field label="Full name" className="lg:col-span-2">
+            <Field
+              label="Full name"
+              className="lg:col-span-2"
+              fieldRef={(element) => { fieldRefs.current.full_name = element; }}
+              error={fieldErrors.full_name}
+            >
               <input
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
-                className="field-input"
+                className={`field-input${fieldErrors.full_name ? " border-rose-400 ring-2 ring-rose-300/70 focus:border-rose-400 focus:shadow-none" : ""}`}
                 maxLength={120}
                 placeholder="Your full name"
-                required
               />
             </Field>
             <Field label="Desired role" className="lg:col-span-2">
@@ -658,18 +728,6 @@ export default function ProfilePage() {
               <input className="field-input" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} placeholder="e.g. Computer Science" />
             </Field>
 
-            <Field label="Domicile state">
-              <input className="field-input" value={form.domicile_state} onChange={(e) => setForm({ ...form, domicile_state: e.target.value })} placeholder="e.g. Maharashtra" />
-            </Field>
-
-            <Field label="Gender">
-              <CustomSelect value={form.gender} onChange={(val) => setForm({ ...form, gender: val })} placeholder="Prefer not to say" options={[{ value: "women", label: "Woman" }, { value: "men", label: "Man" }, { value: "other", label: "Other" }, { value: "prefer_not_to_say", label: "Prefer not to say" }]} />
-            </Field>
-
-            <Field label="Reservation category">
-              <CustomSelect value={form.reservation_category} onChange={(val) => setForm({ ...form, reservation_category: val })} placeholder="Select category" options={[{ value: "General", label: "General" }, { value: "EWS", label: "EWS" }, { value: "OBC-NCL", label: "OBC-NCL" }, { value: "SC", label: "SC" }, { value: "ST", label: "ST" }, { value: "PwBD", label: "PwBD" }, { value: "Ex-servicemen", label: "Ex-servicemen" }]} />
-            </Field>
-
             <Field label="Years of experience">
               <input
                 type="number"
@@ -682,12 +740,13 @@ export default function ProfilePage() {
               />
             </Field>
 
-            <Field label="Age">
-              <input type="number" min="10" max="100" className="field-input" value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value === "" ? "" : Number(e.target.value) })} placeholder="e.g. 24" />
-            </Field>
-
-            <Field label="Experience level">
+            <Field
+              label="Experience level"
+              fieldRef={(element) => { fieldRefs.current.experience_level = element; }}
+              error={fieldErrors.experience_level}
+            >
               <CustomSelect
+                invalid={Boolean(fieldErrors.experience_level)}
                 value={form.experience_level}
                 onChange={(val) => setForm({ ...form, experience_level: val })}
                 placeholder="Select experience level"
@@ -702,8 +761,13 @@ export default function ProfilePage() {
               />
             </Field>
 
-            <Field label="Mode">
+            <Field
+              label="Mode"
+              fieldRef={(element) => { fieldRefs.current.mode = element; }}
+              error={fieldErrors.mode}
+            >
               <CustomSelect
+                invalid={Boolean(fieldErrors.mode)}
                 value={form.mode}
                 onChange={(val) => setForm({ ...form, mode: val })}
                 placeholder="Select mode"

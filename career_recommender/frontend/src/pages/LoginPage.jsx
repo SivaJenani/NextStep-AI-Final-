@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { validateRealEmail } from "../utils/authValidation";
 
 export default function LoginPage() {
@@ -43,7 +44,8 @@ export default function LoginPage() {
       {location.state?.reason === "upload" && (
         <p className="mt-3 text-sm font-semibold text-emerald-700">Log in or create an account to upload your resume.</p>
       )}
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+      <GoogleSignInButton afterLogin={afterLogin} onMessage={setMessage} dividerPosition="below" />
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="field-label">Email</label>
           <input type="email" className="field-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />

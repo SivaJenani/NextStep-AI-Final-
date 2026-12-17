@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "./AuthContext";
 
 const ChatContext = createContext();
@@ -271,7 +271,7 @@ export const ChatProvider = ({ children }) => {
         window.speechSynthesis.speak(utterance);
       }
     } catch (err) {
-      const errorMsg = err.response?.data?.detail || err.message || "Unable to reach the mentor.";
+      const errorMsg = getApiErrorMessage(err, err.message || "Unable to reach the mentor.");
       setError(errorMsg);
       setMessages((prev) => [
         ...prev,
@@ -321,7 +321,7 @@ export const ChatProvider = ({ children }) => {
       ]);
       setSuggestions(["Check my resume score", "Which resume keywords are missing?", "Improve my resume summary"]);
     } catch (err) {
-      const message = err.response?.data?.detail || "Resume upload failed. Please try again.";
+      const message = getApiErrorMessage(err, "Resume upload failed. Please try again.");
       setResumeMessage(message);
       setError(message);
     } finally {

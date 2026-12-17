@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import RoadmapTimeline from "../components/RoadmapTimeline";
 import ScrollToTopButton from "../components/ScrollToTopButton";
 import { correctRoleSpelling } from "../utils/opportunityMode";
@@ -1724,7 +1724,7 @@ function InterviewPrepSection({ interviewPack, targetRole }) {
     } catch (error) {
       setAnswerReviews((current) => ({
         ...current,
-        [key]: { error: error.response?.data?.detail || "Could not review this answer. Please try again." },
+        [key]: { error: getApiErrorMessage(error, "Could not review this answer. Please try again.") },
       }));
     } finally {
       setReviewLoadingKey("");
@@ -1738,7 +1738,7 @@ function InterviewPrepSection({ interviewPack, targetRole }) {
       const { data } = await client.post(`/interview/recordings/${recordingId}/review-audio`);
       setAudioReviews((current) => ({ ...current, [recordingId]: data }));
     } catch (error) {
-      const detail = error.response?.data?.detail || "Could not analyze the audio. Please try again.";
+      const detail = getApiErrorMessage(error, "Could not analyze the audio. Please try again.");
       setAudioReviews((current) => ({ ...current, [recordingId]: { error: detail } }));
     } finally {
       setAudioReviewLoadingId(null);
@@ -1785,7 +1785,7 @@ function InterviewPrepSection({ interviewPack, targetRole }) {
         window.speechSynthesis.speak(new SpeechSynthesisUtterance(data.question));
       }
     } catch (error) {
-      setFollowUpError(error.response?.data?.detail || "Could not get the next interview question. Please try again.");
+      setFollowUpError(getApiErrorMessage(error, "Could not get the next interview question. Please try again."));
     } finally {
       setFollowUpLoading(false);
     }
@@ -1858,7 +1858,7 @@ function InterviewPrepSection({ interviewPack, targetRole }) {
         return next;
       });
     } catch (error) {
-      const detail = error?.response?.data?.detail || "Could not delete this recording right now.";
+      const detail = getApiErrorMessage(error, "Could not delete this recording right now.");
       setRecordingsMap((current) => ({
         ...current,
         [key]: {
@@ -1909,7 +1909,7 @@ function InterviewPrepSection({ interviewPack, targetRole }) {
         return next;
       });
     } catch (error) {
-      const detail = error?.response?.data?.detail || "Saving failed. You can still play the local preview.";
+      const detail = getApiErrorMessage(error, "Saving failed. You can still play the local preview.");
       setRecordingsMap((current) => ({
         ...current,
         [key]: {
@@ -2610,7 +2610,7 @@ export default function RoadmapPage({ view = "roadmap" }) {
 
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (error) {
-      setMessage(error.response?.data?.detail || "Unable to generate roadmap.");
+      setMessage(getApiErrorMessage(error, "Unable to generate roadmap."));
       setRoadmap(null);
       setInterviewPack(null);
     } finally {
@@ -2645,7 +2645,7 @@ export default function RoadmapPage({ view = "roadmap" }) {
           } catch (error) {
             if (!ignore) {
               setInterviewPack(null);
-              setMessage(error.response?.data?.detail || "Unable to load interview preparation. Please try again.");
+              setMessage(getApiErrorMessage(error, "Unable to load interview preparation. Please try again."));
             }
           } finally {
             if (!ignore) {
@@ -2675,7 +2675,7 @@ export default function RoadmapPage({ view = "roadmap" }) {
           if (error.response?.status === 404) {
             setNeedsProfile(true);
           } else {
-            setMessage(error.response?.data?.detail || "Unable to load profile context for roadmap.");
+            setMessage(getApiErrorMessage(error, "Unable to load profile context for roadmap."));
           }
         }
       }

@@ -778,9 +778,50 @@ def _candidate_queries(role_query: str, mode: str) -> list[str]:
     return ordered
 
 
+ROLE_ACRONYMS = {
+    "qa": "QA",
+    "ai": "AI",
+    "ml": "ML",
+    "ui": "UI",
+    "ux": "UX",
+    "ios": "iOS",
+    "devops": "DevOps",
+    "api": "API",
+    "sre": "SRE",
+}
+
+
+def _title_case_role(value: str) -> str:
+    """Title-case a role name without mangling acronyms like QA, AI/ML or DevOps."""
+    titled = " ".join((value or "").split()).title()
+    return "".join(
+        ROLE_ACRONYMS.get(part.lower(), part) for part in re.split(r"([/\s-])", titled)
+    )
+
+
 def _infer_role_skills(role: str | None) -> list[str]:
     normalized = " ".join((role or "").lower().split())
     role_skill_map = [
+        (
+            ("cyber", "security", "soc analyst", "infosec"),
+            ["security", "owasp", "networking", "linux", "siem tools", "incident response"],
+        ),
+        (
+            ("qa", "test engineer", "testing", "sdet", "automation test"),
+            ["testing", "test automation", "api testing", "selenium", "playwright", "sql"],
+        ),
+        (
+            ("mobile", "android", "ios", "flutter", "react native"),
+            ["android", "flutter", "api", "firebase", "mobile ui", "git"],
+        ),
+        (
+            ("data engineer", "etl", "data pipeline"),
+            ["python", "sql", "etl", "airflow", "spark", "data warehouse"],
+        ),
+        (
+            ("systems engineer", "embedded", "firmware"),
+            ["embedded c", "rtos", "microcontrollers", "linux", "debugging"],
+        ),
         (
             ("web designer", "frontend", "front end", "front-end", "ui developer", "react developer"),
             ["html", "css", "javascript", "react", "ui/ux", "figma", "github"],
@@ -852,10 +893,14 @@ def _build_company_suggestion_jobs(profile, mode: str, limit: int, role_query: s
             "Check current openings on the official careers portal; live vacancy counts are unavailable from the external feed right now."
         )
         company_role_skills = _build_company_role_skills(role_skills, company)
-        clean_role = role.title().strip()
+        clean_role = _title_case_role(role).strip()
         if mode == "internship" and re.search(r"\bintern(ship)?\b", clean_role, re.IGNORECASE):
             job_title = clean_role
-        elif mode == "job" and re.search(r"\bengineer\b", clean_role, re.IGNORECASE):
+        elif re.search(
+            r"\b(engineer|developer|analyst|designer|specialist|manager|consultant|architect|scientist|administrator)\b\s*$",
+            clean_role,
+            re.IGNORECASE,
+        ):
             job_title = clean_role
         else:
             job_title = f"{clean_role} {suffix}"
@@ -886,6 +931,87 @@ def _build_company_suggestion_jobs(profile, mode: str, limit: int, role_query: s
             }
         )
     return jobs
+
+
+# Roles added 2026-12-17. Extra hiring keywords per company so the new roles
+# surface the companies that actually hire for them. Existing keywords are kept.
+EXTRA_COMPANY_ROLE_KEYWORDS = {
+    "Tata Consultancy Services (TCS)": ["security", "cloud", "data engineer", "testing", "qa"],
+    "Infosys": ["security", "cloud", "data engineer", "testing", "qa"],
+    "Wipro": ["security", "qa", "testing", "cloud"],
+    "HCL Technologies": ["security", "cloud", "testing", "systems"],
+    "Tech Mahindra": ["security", "qa", "cloud", "systems"],
+    "LTIMindtree": ["security", "data engineer", "qa", "cloud"],
+    "Accenture": ["security", "cloud", "data engineer", "qa"],
+    "Cognizant": ["security", "qa", "data engineer", "cloud"],
+    "Capgemini": ["security", "cloud", "qa", "data engineer"],
+    "IBM India": ["security", "cloud", "data engineer", "ai", "ml"],
+    "Deloitte": ["security", "cloud", "data engineer", "qa"],
+    "Microsoft India": ["security", "cloud", "ai", "ml", "data engineer"],
+    "Google India": ["security", "cloud", "ai", "ml", "data engineer"],
+    "Amazon India / AWS": ["security", "cloud", "data engineer", "ml", "systems"],
+    "Oracle India": ["security", "cloud", "data engineer", "qa"],
+    "SAP Labs India": ["security", "cloud", "data engineer", "qa"],
+    "Zoho Corporation": ["mobile", "qa", "testing", "security"],
+    "Freshworks": ["mobile", "qa", "testing", "security"],
+    "Razorpay": ["security", "mobile", "data engineer", "qa"],
+    "PhonePe": ["security", "mobile", "data engineer", "qa"],
+    "Flipkart": ["security", "mobile", "data engineer", "ml"],
+    "Naukri.com / InfoEdge": ["mobile", "data engineer", "qa", "ml"],
+    "BrowserStack": ["qa", "testing", "automation test", "sdet", "playwright", "selenium"],
+    "NVIDIA India": ["ai", "ml", "systems", "embedded", "cloud"],
+    "AMD India": ["systems", "embedded", "firmware", "ai", "ml"],
+    "Texas Instruments India": ["systems", "embedded", "firmware", "rtos"],
+    "JPMorgan Chase India": ["security", "cloud", "data engineer", "qa"],
+    "Goldman Sachs India": ["security", "cloud", "data engineer", "qa"],
+    "Visa India": ["security", "cloud", "data engineer", "qa"],
+}
+
+for _company in CURATED_COMPANIES:
+    _extra = EXTRA_COMPANY_ROLE_KEYWORDS.get(_company["name"])
+    if _extra:
+        _company["role_keywords"] = list(dict.fromkeys([*_company["role_keywords"], *_extra]))
+
+# Real employers for the new roles. Careers URLs verified 2026-12-17.
+CURATED_COMPANIES.extend(
+    [
+        {
+            "name": "Palo Alto Networks India",
+            "careers_url": "https://www.paloaltonetworks.com/company/careers",
+            "category": "Cybersecurity Product",
+            "locations": ["Bengaluru", "Hyderabad", "Pune", "India"],
+            "role_keywords": ["security", "cybersecurity", "soc", "threat", "cloud", "python", "fresher", "intern"],
+        },
+        {
+            "name": "Cisco India",
+            "careers_url": "https://jobs.cisco.com/",
+            "category": "Networking / Security",
+            "locations": ["Bengaluru", "Chennai", "Hyderabad", "Pune", "India"],
+            "role_keywords": ["networking", "security", "cloud", "systems", "embedded", "software", "fresher", "intern"],
+        },
+        {
+            "name": "Qualcomm India",
+            "careers_url": "https://careers.qualcomm.com/",
+            "category": "Semiconductor / Embedded",
+            "locations": ["Bengaluru", "Hyderabad", "Chennai", "Noida", "India"],
+            "role_keywords": ["embedded", "firmware", "systems", "rtos", "c", "wireless", "fresher", "intern"],
+        },
+        {
+            "name": "Persistent Systems",
+            "careers_url": "https://www.persistent.com/careers/",
+            "category": "Indian IT Services",
+            "locations": ["Pune", "Bengaluru", "Hyderabad", "Nagpur", "India"],
+            "role_keywords": ["cloud", "data engineer", "security", "qa", "testing", "ai", "ml", "fresher"],
+        },
+        {
+            "name": "Cyient",
+            "careers_url": "https://www.cyient.com/careers",
+            "category": "Engineering R&D Services",
+            "locations": ["Hyderabad", "Bengaluru", "Pune", "India"],
+            "role_keywords": ["embedded", "systems", "firmware", "mechanical", "data engineer", "qa", "fresher"],
+        },
+    ]
+)
 
 
 def _candidate_locations(profile) -> list[str | None]:

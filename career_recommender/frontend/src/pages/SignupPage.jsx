@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { validateRealEmail } from "../utils/authValidation";
 
 export default function SignupPage() {
@@ -103,7 +104,8 @@ export default function SignupPage() {
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.25em] text-tide">Create account</p>
             <h2 className="mt-3 font-display text-4xl font-bold text-slate-950">Start your AI-guided job search</h2>
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            <GoogleSignInButton afterLogin={afterLogin} onMessage={setMessage} dividerPosition="below" />
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label className="field-label">Full name</label>
                 <input
