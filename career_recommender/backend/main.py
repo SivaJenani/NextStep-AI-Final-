@@ -34,6 +34,7 @@ from auth import (
 )
 from database import get_db, init_db
 from employer_api import router as employer_router
+from google_auth import router as google_auth_router
 from password_reset import router as password_reset_router
 from fraud_detector import analyze_job_posting
 from interview_module import generate_interview_pack
@@ -121,6 +122,7 @@ def startup_event():
 app.state.recommender = SemanticRecommender()
 
 app.include_router(password_reset_router)
+app.include_router(google_auth_router)
 app.include_router(job_router)
 app.include_router(employer_router)
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")

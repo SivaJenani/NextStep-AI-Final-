@@ -168,6 +168,14 @@ class AuthResponse(Token):
     user: UserOut
 
 
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(..., min_length=20, max_length=8192)
+
+
+class GoogleAuthResponse(AuthResponse):
+    is_new_user: bool = False
+
+
 class ProfileCreate(BaseModel):
     skills: list[str] | str
     domain: str

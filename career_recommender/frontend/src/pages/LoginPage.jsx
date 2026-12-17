@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { validateRealEmail } from "../utils/authValidation";
 
 export default function LoginPage() {
@@ -72,6 +73,7 @@ export default function LoginPage() {
         </div>
         {message && <p className="text-sm font-semibold text-rose-600">{message}</p>}
         <button type="submit" className="primary-button">Sign in</button>
+        <GoogleSignInButton afterLogin={afterLogin} onMessage={setMessage} />
         <p className="text-sm">
           <Link to="/forgot-password" className="font-semibold text-tide underline underline-offset-4">Forgot password?</Link>
         </p>

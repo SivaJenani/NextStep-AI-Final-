@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import GoogleSignInButton from "../components/GoogleSignInButton";
 import { validateRealEmail } from "../utils/authValidation";
 
 export default function SignupPage() {
@@ -153,6 +154,7 @@ export default function SignupPage() {
               </div>
               {message && <p className="text-sm font-semibold text-rose-600">{message}</p>}
               <button type="submit" className="primary-button">Create account</button>
+              <GoogleSignInButton afterLogin={afterLogin} onMessage={setMessage} />
             </form>
             <p className="mt-5 text-sm text-slate-600">
               Already have an account?{" "}
