@@ -7,6 +7,8 @@ import { useAuth } from "../context/AuthContext";
 // build without the env var looks and behaves exactly as before.
 const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || "").trim();
 const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
+const SLOW_HINT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 100000;
 
 let scriptPromise = null;
 
@@ -45,6 +47,8 @@ export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessag
   const credentialHandler = useRef(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const slowTimer = useRef(null);
 
   messageRef.current = onMessage;
 
@@ -54,14 +58,30 @@ export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessag
       return;
     }
     setBusy(true);
+    setSlow(false);
     messageRef.current?.("");
+    // The free backend can take up to a minute to wake from idle, so say so
+    // instead of leaving the button looking dead.
+    slowTimer.current = setTimeout(() => setSlow(true), SLOW_HINT_MS);
     try {
-      const { data } = await client.post("/auth/google", { credential: response.credential });
+      const { data } = await client.post(
+        "/auth/google",
+        { credential: response.credential },
+        { timeout: REQUEST_TIMEOUT_MS },
+      );
       login(data);
       navigate(data.is_new_user ? "/profile" : afterLogin);
     } catch (error) {
-      messageRef.current?.(getApiErrorMessage(error, "Unable to sign in with Google."));
+      const noResponse = !error.response;
+      messageRef.current?.(
+        noResponse
+          ? "We could not reach the server. It may still be waking up, so please try again in a minute."
+          : getApiErrorMessage(error, "Unable to sign in with Google."),
+      );
     } finally {
+      clearTimeout(slowTimer.current);
+      slowTimer.current = null;
+      setSlow(false);
       setBusy(false);
     }
   };
@@ -99,6 +119,7 @@ export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessag
 
     return () => {
       cancelled = true;
+      clearTimeout(slowTimer.current);
     };
   }, []);
 
@@ -116,7 +137,13 @@ export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessag
     <div className="mt-6">
       {dividerPosition === "above" && <div className="mb-4">{divider}</div>}
       <div className={`flex justify-center ${busy ? "pointer-events-none opacity-60" : ""}`} ref={holder} />
-      {busy && <p className="mt-3 text-center text-sm font-semibold text-slate-500">Signing you in with Google...</p>}
+      {busy && (
+        <p className="mt-3 text-center text-sm font-semibold text-slate-500">
+          {slow
+            ? "Waking the server, this can take up to a minute. Keep this page open."
+            : "Signing you in with Google..."}
+        </p>
+      )}
       {!busy && !ready && <p className="mt-3 text-center text-sm text-slate-400">Loading Google sign-in...</p>}
       {dividerPosition === "below" && <div className="mt-6">{divider}</div>}
     </div>
