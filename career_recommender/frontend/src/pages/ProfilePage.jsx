@@ -27,12 +27,12 @@ const suggestedSkills = [
   "Python", "JavaScript", "TypeScript", "React", "Node.js", "FastAPI",
   "REST API", "SQL", "PostgreSQL", "Git", "GitHub", "Docker",
   "AWS", "Azure", "HTML", "CSS", "Testing", "Data Analysis",
-  "Communication", "Agile",
+  "Communication", "Agile", "Linux", "Cloud", "Machine Learning",
 ];
 
 const ROLE_OPTIONS_BY_DOMAIN = {
-  "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst"],
-  "Data & Analytics": ["Data Analyst", "Business Analyst", "Machine Learning Engineer"],
+  "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst", "AI/ML Engineer", "QA/Test Engineer", "Mobile App Developer", "Cloud Engineer", "Systems Engineer"],
+  "Data & Analytics": ["Data Analyst", "Business Analyst", "Machine Learning Engineer", "Data Engineer"],
   "Design & UX": ["UX Designer", "Product Designer", "UI Designer"],
   Marketing: ["Marketing Associate", "Digital Marketing Specialist", "SEO Specialist"],
   Sales: ["Sales Executive", "Business Development Executive", "Account Manager"],

@@ -77,6 +77,88 @@ COMMON_SKILLS = {
     "spring boot",
 }
 
+# Roles added 2026-12-17 (security, QA, mobile, data engineering, cloud, systems, AI/ML depth).
+COMMON_SKILLS.update(
+    {
+        # Security
+        "security",
+        "cybersecurity",
+        "owasp",
+        "penetration testing",
+        "vulnerability assessment",
+        "siem tools",
+        "splunk",
+        "iam policies",
+        "incident response",
+        "network security",
+        "cryptography",
+        "burp suite",
+        "wireshark",
+        "threat modelling",
+        # QA and testing
+        "testing",
+        "test automation",
+        "selenium",
+        "playwright",
+        "cypress",
+        "api testing",
+        "regression testing",
+        "test cases",
+        "manual testing",
+        "performance testing",
+        "pytest",
+        # Mobile
+        "android",
+        "ios development",
+        "kotlin",
+        "swift",
+        "flutter",
+        "react native",
+        "firebase",
+        "jetpack compose",
+        "swiftui",
+        "mobile ui",
+        # Data engineering
+        "etl",
+        "airflow",
+        "spark",
+        "kafka",
+        "dbt",
+        "data warehouse",
+        "snowflake",
+        "data pipeline",
+        "bigquery",
+        "data modeling",
+        # Cloud and platform
+        "terraform",
+        "ci/cd",
+        "ansible",
+        "jenkins",
+        "github actions",
+        "observability",
+        "cloud architecture",
+        "prometheus",
+        "grafana",
+        # Systems and embedded
+        "embedded c",
+        "rtos",
+        "firmware",
+        "microcontrollers",
+        "networking",
+        "operating systems",
+        "device drivers",
+        "debugging",
+        # AI/ML depth
+        "transformers",
+        "mlops",
+        "model deployment",
+        "vector database",
+        "langchain",
+        "hugging face",
+        "model evaluation",
+    }
+)
+
 SKILL_ALIASES = {
     "js": "javascript",
     "ts": "typescript",
@@ -118,6 +200,27 @@ SKILL_ALIASES = {
     "user experience design": "ui/ux",
 }
 
+SKILL_ALIASES.update(
+    {
+        "cyber security": "cybersecurity",
+        "cyber": "cybersecurity",
+        "infosec": "security",
+        "pen testing": "penetration testing",
+        "pentest": "penetration testing",
+        "qa": "testing",
+        "qa testing": "testing",
+        "automation testing": "test automation",
+        "android development": "android",
+        "ios dev": "ios development",
+        "mobile development": "mobile ui",
+        "data pipelines": "data pipeline",
+        "warehousing": "data warehouse",
+        "infrastructure as code": "terraform",
+        "deep-learning": "deep learning",
+        "ml ops": "mlops",
+    }
+)
+
 SKILL_FAMILY_GROUPS = (
     {
         "name": "Frontend Development",
@@ -146,6 +249,36 @@ SKILL_FAMILY_GROUPS = (
     {
         "name": "Core Professional",
         "skills": ["communication", "problem solving"],
+    },
+    {
+        "name": "Security & Quality",
+        "skills": [
+            "security",
+            "cybersecurity",
+            "owasp",
+            "penetration testing",
+            "vulnerability assessment",
+            "siem tools",
+            "splunk",
+            "iam policies",
+            "incident response",
+            "network security",
+            "cryptography",
+            "burp suite",
+            "wireshark",
+            "threat modelling",
+            "testing",
+            "test automation",
+            "selenium",
+            "playwright",
+            "cypress",
+            "api testing",
+            "regression testing",
+            "test cases",
+            "manual testing",
+            "performance testing",
+            "pytest",
+        ],
     },
 )
 
@@ -275,6 +408,55 @@ IMPACT_PATTERN = re.compile(
 )
 
 SKILL_PROJECT_SUGGESTIONS = {
+    "security": {
+        "title": "Web App Security Audit",
+        "level": "Intermediate",
+        "summary": "Audit a small web app for the OWASP Top 10, write findings with severity and fix the top three issues.",
+        "skills": ["security", "owasp", "burp suite", "linux"],
+        "deployment": "Publish the audit report and fixed code on GitHub with before and after evidence.",
+    },
+    "test automation": {
+        "title": "Automated Test Suite for a Login Flow",
+        "level": "Basic",
+        "summary": "Write UI and API tests for signup, login and logout with reports that fail loudly when something breaks.",
+        "skills": ["testing", "test automation", "playwright", "api testing"],
+        "deployment": "Run the suite in GitHub Actions and link the build badge in your resume.",
+    },
+    "flutter": {
+        "title": "Flutter Task App",
+        "level": "Intermediate",
+        "summary": "Build a mobile app with local storage, a REST call, form validation and a clean list-to-detail flow.",
+        "skills": ["flutter", "mobile ui", "firebase"],
+        "deployment": "Ship a signed APK or Play Store internal testing build and share screenshots.",
+    },
+    "spark": {
+        "title": "Batch Pipeline with Spark",
+        "level": "Intermediate",
+        "summary": "Ingest a public dataset, clean it in Spark, write partitioned output and schedule it with Airflow.",
+        "skills": ["spark", "airflow", "data pipeline", "sql"],
+        "deployment": "Run it on a free Databricks Community or Colab notebook and document the schema.",
+    },
+    "terraform": {
+        "title": "Infrastructure as Code Starter",
+        "level": "Intermediate",
+        "summary": "Define a small environment in Terraform - network, container service and storage - and tear it down cleanly.",
+        "skills": ["terraform", "cloud architecture", "ci/cd"],
+        "deployment": "Use a free-tier account and commit the plan output with a cost note.",
+    },
+    "rtos": {
+        "title": "RTOS Sensor Logger",
+        "level": "Advanced",
+        "summary": "Build a small firmware project that samples a sensor, logs over serial and handles two tasks with priorities.",
+        "skills": ["rtos", "embedded c", "microcontrollers"],
+        "deployment": "Publish the schematic, firmware and a short demo video on GitHub.",
+    },
+    "mlops": {
+        "title": "Model Deployment with Monitoring",
+        "level": "Advanced",
+        "summary": "Serve a small model behind an API, log inputs and predictions, and add a drift check on the incoming data.",
+        "skills": ["mlops", "model deployment", "python", "docker"],
+        "deployment": "Deploy the API on Render free tier and add a health and metrics endpoint.",
+    },
     "fastapi": {
         "title": "FastAPI Service Starter",
         "level": "Intermediate",
@@ -1541,6 +1723,13 @@ ROLE_SKILL_REQUIREMENTS = {
     "AI Engineer": {"python", "llm", "rag", "agents", "machine learning", "deep learning", "pytorch", "tensorflow", "nlp", "prompting", "api"},
     "Cloud & DevOps Engineer": {"docker", "kubernetes", "aws", "azure", "gcp", "linux", "git", "github", "deployment"},
     "Digital Marketing Specialist": {"seo", "content marketing", "digital marketing", "google analytics", "salesforce"},
+    "AI/ML Engineer": {"python", "machine learning", "deep learning", "pytorch", "tensorflow", "scikit-learn", "nlp", "llm", "transformers", "mlops", "model deployment", "pandas", "numpy", "sql"},
+    "Cybersecurity Analyst": {"security", "cybersecurity", "owasp", "penetration testing", "vulnerability assessment", "siem tools", "splunk", "iam policies", "incident response", "network security", "linux", "python"},
+    "QA/Test Engineer": {"testing", "test automation", "selenium", "playwright", "api testing", "regression testing", "test cases", "pytest", "sql", "git"},
+    "Mobile App Developer": {"android", "ios development", "kotlin", "swift", "flutter", "react native", "firebase", "api", "git", "mobile ui"},
+    "Data Engineer": {"python", "sql", "etl", "airflow", "spark", "kafka", "dbt", "data warehouse", "snowflake", "data modeling", "git"},
+    "Cloud Engineer": {"aws", "azure", "gcp", "docker", "kubernetes", "terraform", "ci/cd", "linux", "networking", "cloud architecture"},
+    "Systems Engineer": {"linux", "embedded c", "rtos", "firmware", "microcontrollers", "networking", "operating systems", "c++", "debugging"},
 }
 
 
@@ -1569,7 +1758,17 @@ def suggest_roles_by_skills(user_skills: list[str], domain: str | None = None) -
     if not role_scores:
         dom = (domain or "").strip().lower()
         fallback_roles = []
-        if "frontend" in dom:
+        if "security" in dom or "cyber" in dom or "soc" in dom:
+            fallback_roles = ["Cybersecurity Analyst"]
+        elif "qa" in dom or "quality" in dom or "testing" in dom or "test engineer" in dom:
+            fallback_roles = ["QA/Test Engineer"]
+        elif "mobile" in dom or "android" in dom or "ios" in dom or "app developer" in dom:
+            fallback_roles = ["Mobile App Developer"]
+        elif "data engineer" in dom or "etl" in dom or "data platform" in dom:
+            fallback_roles = ["Data Engineer"]
+        elif "systems" in dom or "embedded" in dom or "firmware" in dom:
+            fallback_roles = ["Systems Engineer"]
+        elif "frontend" in dom:
             fallback_roles = ["Frontend Developer", "UI/UX Designer"]
         elif "data" in dom or "analytics" in dom or "business" in dom:
             fallback_roles = ["Data Analyst", "Business Analyst"]
