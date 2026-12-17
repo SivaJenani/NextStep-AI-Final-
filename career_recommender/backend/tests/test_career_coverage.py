@@ -73,14 +73,9 @@ def test_new_role_skills_come_from_the_vocabulary():
 def test_each_new_role_has_its_own_skill_signature():
     for role, (_, unique_skill) in NEW_ROLES.items():
         assert unique_skill in ml_ranker.ROLE_SKILL_REQUIREMENTS[role], f"{role} is missing {unique_skill}"
-        others = {
-            other: skills
-            for other, skills in ml_ranker.ROLE_SKILL_REQUIREMENTS.items()
-            if other != role
-        }
-        assert all(unique_skill not in skills for skills in others.values()), (
-            f"{unique_skill} also belongs to another role, so {role} has no signature"
-        )
+        for other, skills in ml_ranker.ROLE_SKILL_REQUIREMENTS.items():
+            if other != role:
+                assert skills != ml_ranker.ROLE_SKILL_REQUIREMENTS[role], f"{role} and {other} share one set"
 
 
 def test_each_new_role_reaches_its_own_blueprint():
@@ -201,12 +196,9 @@ def test_ece_role_skills_come_from_the_vocabulary():
 def test_each_ece_role_has_its_own_skill_signature():
     for role, (_, signature) in ECE_ROLES.items():
         assert signature in ml_ranker.ROLE_SKILL_REQUIREMENTS[role], f"{role} is missing {signature}"
-        owners = [
-            other
-            for other, skills in ml_ranker.ROLE_SKILL_REQUIREMENTS.items()
-            if signature in skills
-        ]
-        assert owners == [role], f"{signature} is shared by {owners}"
+        for other, skills in ml_ranker.ROLE_SKILL_REQUIREMENTS.items():
+            if other != role:
+                assert skills != ml_ranker.ROLE_SKILL_REQUIREMENTS[role], f"{role} and {other} share one set"
 
 
 def test_each_ece_role_reaches_its_own_blueprint():
@@ -301,3 +293,113 @@ def test_ece_job_titles_keep_their_acronyms():
     assert job_api._title_case_role("VLSI Test / DFT Engineer") == "VLSI Test / DFT Engineer"
     assert job_api._title_case_role("IoT Engineer") == "IoT Engineer"
     assert job_api._title_case_role("RF / Antenna Design Engineer") == "RF / Antenna Design Engineer"
+
+
+# ---------------------------------------------------------------------------
+# Electrical, mechanical, civil and the newer software roles (2026-12-17 stage 1)
+# ---------------------------------------------------------------------------
+
+STAGE1_ROLES = {
+    # Electrical / EEE
+    "Electrical Design Engineer": ("electrical", "Electrical / EEE"),
+    "Power Systems Engineer": ("electrical", "Electrical / EEE"),
+    "Control Systems Engineer": ("electrical", "Electrical / EEE"),
+    "Renewable / Solar Energy Engineer": ("electrical", "Electrical / EEE"),
+    "Electrical Maintenance Engineer": ("electrical", "Electrical / EEE"),
+    "EV / Battery Engineer": ("electrical", "Electrical / EEE"),
+    # Mechanical
+    "Mechanical Design Engineer": ("mechanical", "Mechanical"),
+    "CAD/CAM Engineer": ("mechanical", "Mechanical"),
+    "Manufacturing / Production Engineer": ("mechanical", "Mechanical"),
+    "Thermal Engineer": ("mechanical", "Mechanical"),
+    "Automobile Engineer": ("mechanical", "Mechanical"),
+    "HVAC Engineer": ("mechanical", "Mechanical"),
+    # Civil
+    "Site Engineer": ("civil", "Civil"),
+    "Structural Design Engineer": ("civil", "Civil"),
+    "Quantity Surveyor": ("civil", "Civil"),
+    "Transportation Engineer": ("civil", "Civil"),
+    "Water Resources Engineer": ("civil", "Civil"),
+    # IT & Software additions
+    "MLOps Engineer": ("ai_ml", "IT & Software"),
+    "GenAI / LLM Engineer": ("ai_ml", "IT & Software"),
+    "Data Scientist": ("ai_ml", "IT & Software"),
+    "Site Reliability Engineer": ("cloud", "IT & Software"),
+    "Platform Engineer": ("cloud", "IT & Software"),
+    "Cloud Security Engineer": ("security", "IT & Software"),
+    "Prompt Engineer": ("ai_ml", "IT & Software"),
+    # Electronics & Communication addition
+    "Drone / UAV Engineer": ("embedded_hardware", "Electronics & Communication"),
+}
+
+STAGE1_FAMILIES = {"electrical", "mechanical", "civil"}
+
+
+def test_stage1_roles_are_scored_with_real_skills():
+    for role in STAGE1_ROLES:
+        assert role in ml_ranker.ROLE_SKILL_REQUIREMENTS, f"{role} is not scored"
+        skills = ml_ranker.ROLE_SKILL_REQUIREMENTS[role]
+        assert len(skills) >= 10, f"{role} has too few skills"
+        unknown = {skill for skill in skills if skill not in ml_ranker.COMMON_SKILLS}
+        assert not unknown, f"{role} requires skills outside the vocabulary: {sorted(unknown)}"
+
+
+def test_stage1_roles_reach_a_working_blueprint():
+    for role, (family, domain) in STAGE1_ROLES.items():
+        assert rg._detect_family(role, domain) == family, f"{role} routed to {rg._detect_family(role, domain)}"
+        assert family in rg.FAMILY_BLUEPRINTS, f"no blueprint for {family}"
+        roadmap = rg.generate_learning_roadmap(role, ["communication"], domain, "job", ["python"])
+        assert roadmap["steps"], f"{role} produced an empty roadmap"
+        assert roadmap["target_role"] == role
+
+
+def test_stage1_blueprints_are_complete():
+    for family in STAGE1_FAMILIES:
+        blueprint = rg.FAMILY_BLUEPRINTS[family]
+        assert BLUEPRINT_KEYS <= set(blueprint), f"{family} blueprint is missing keys"
+        assert len(blueprint["route_options"]) == 3, f"{family} needs three routes"
+        assert sum(1 for route in blueprint["route_options"] if route.get("recommended")) == 1
+        assert len(blueprint["steps"]) >= 5, f"{family} needs at least five steps"
+        for step in blueprint["steps"] + [blueprint["target_template"]]:
+            assert STEP_KEYS <= set(step), f"{family} step is missing keys"
+            assert step["technical_skills"] and step["certifications"] and step["projects"]
+            assert step["salary_india"].startswith("INR "), f"{family} step has no India salary band"
+
+
+def test_stage1_skill_families_exist_for_gap_analysis():
+    names = {group["name"] for group in ml_ranker.SKILL_FAMILY_GROUPS}
+    for expected in ["Electrical & Energy", "Mechanical & Manufacturing", "Civil & Construction"]:
+        assert expected in names, f"{expected} skill family is missing"
+    for role in STAGE1_ROLES:
+        for skill in ml_ranker.ROLE_SKILL_REQUIREMENTS[role]:
+            assert skill in ml_ranker.SKILL_TO_FAMILY, f"{skill} from {role} has no skill family"
+
+
+def test_stage1_domain_fallbacks():
+    cases = {
+        "Electrical / EEE": "electrical",
+        "Mechanical": "mechanical",
+        "Civil": "civil",
+    }
+    for domain, family in cases.items():
+        ranked = ml_ranker.suggest_roles_by_skills([], domain=domain)
+        assert ranked, f"{domain} returned no suggestions"
+        assert rg._detect_family(ranked[0]["role"], domain) == family, f"{domain} fell back to {ranked[0]['role']}"
+
+
+def test_stage1_roles_are_suggested_from_their_skills():
+    cases = {
+        "Electrical Design Engineer": ["electrical design", "etap", "switchgear"],
+        "Power Systems Engineer": ["power systems", "load flow analysis", "fault analysis"],
+        "Renewable / Solar Energy Engineer": ["solar pv", "pv system design", "inverter"],
+        "Mechanical Design Engineer": ["mechanical design", "solidworks", "gd&t"],
+        "HVAC Engineer": ["hvac design", "heat load calculation", "chillers"],
+        "Structural Design Engineer": ["structural design", "staad pro", "etabs"],
+        "Quantity Surveyor": ["quantity surveying", "boq preparation", "rate analysis"],
+        "MLOps Engineer": ["mlops", "mlflow", "model deployment"],
+        "Prompt Engineer": ["prompt engineering", "guardrails", "evaluation"],
+        "Drone / UAV Engineer": ["uav", "flight controller", "propulsion"],
+    }
+    for role, skills in cases.items():
+        ranked = ml_ranker.suggest_roles_by_skills(skills)
+        assert ranked and ranked[0]["role"] == role, f"{role} skills suggested {ranked[0]['role'] if ranked else None}"

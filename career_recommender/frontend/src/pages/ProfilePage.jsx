@@ -29,12 +29,16 @@ const suggestedSkills = [
   "AWS", "Azure", "HTML", "CSS", "Testing", "Data Analysis",
   "Communication", "Agile", "Linux", "Cloud", "Machine Learning",
   "Verilog", "Embedded C", "MATLAB", "PCB Design", "Signal Processing", "RTOS",
+  "AutoCAD", "SolidWorks", "PLC", "ETAP", "MLOps", "Prompt Engineering",
 ];
 
 const ROLE_OPTIONS_BY_DOMAIN = {
-  "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst", "AI/ML Engineer", "QA/Test Engineer", "Mobile App Developer", "Cloud Engineer", "Systems Engineer"],
+  "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst", "AI/ML Engineer", "QA/Test Engineer", "Mobile App Developer", "Cloud Engineer", "Systems Engineer", "MLOps Engineer", "GenAI / LLM Engineer", "Data Scientist", "Site Reliability Engineer", "Platform Engineer", "Cloud Security Engineer", "Prompt Engineer"],
   "Data & Analytics": ["Data Analyst", "Business Analyst", "Machine Learning Engineer", "Data Engineer"],
-  "Electronics & Communication": ["VLSI Design Engineer", "Physical Design Engineer", "Design Verification Engineer", "VLSI Test / DFT Engineer", "Analog / Mixed-Signal Design Engineer", "Embedded Systems Engineer", "IoT Engineer", "Hardware / PCB Design Engineer", "Automotive Electronics / ECU Engineer", "Robotics & Automation Engineer", "RF / Antenna Design Engineer", "Signal Processing (DSP) Engineer", "Telecom / Network Engineer", "Satellite & Space Communication Engineer", "Power Electronics Engineer", "Semiconductor Process / Fabrication Engineer"],
+  "Electronics & Communication": ["VLSI Design Engineer", "Physical Design Engineer", "Design Verification Engineer", "VLSI Test / DFT Engineer", "Analog / Mixed-Signal Design Engineer", "Embedded Systems Engineer", "IoT Engineer", "Hardware / PCB Design Engineer", "Automotive Electronics / ECU Engineer", "Robotics & Automation Engineer", "RF / Antenna Design Engineer", "Signal Processing (DSP) Engineer", "Telecom / Network Engineer", "Satellite & Space Communication Engineer", "Power Electronics Engineer", "Semiconductor Process / Fabrication Engineer", "Drone / UAV Engineer"],
+  "Electrical / EEE": ["Electrical Design Engineer", "Power Systems Engineer", "Control Systems Engineer", "Renewable / Solar Energy Engineer", "Electrical Maintenance Engineer", "EV / Battery Engineer"],
+  Mechanical: ["Mechanical Design Engineer", "CAD/CAM Engineer", "Manufacturing / Production Engineer", "Thermal Engineer", "Automobile Engineer", "HVAC Engineer"],
+  Civil: ["Site Engineer", "Structural Design Engineer", "Quantity Surveyor", "Transportation Engineer", "Water Resources Engineer"],
   "Design & UX": ["UX Designer", "Product Designer", "UI Designer"],
   Marketing: ["Marketing Associate", "Digital Marketing Specialist", "SEO Specialist"],
   Sales: ["Sales Executive", "Business Development Executive", "Account Manager"],
@@ -674,6 +678,9 @@ export default function ProfilePage() {
                   { value: "IT & Software", label: "IT & Software" },
                   { value: "Data & Analytics", label: "Data & Analytics" },
                   { value: "Electronics & Communication", label: "Electronics & Communication" },
+                  { value: "Electrical / EEE", label: "Electrical / EEE" },
+                  { value: "Mechanical", label: "Mechanical" },
+                  { value: "Civil", label: "Civil" },
                   { value: "Design & UX", label: "Design & UX" },
                   { value: "Marketing", label: "Marketing" },
                   { value: "Sales", label: "Sales" },
@@ -682,7 +689,8 @@ export default function ProfilePage() {
                   { value: "HR & Ops", label: "HR & Ops" },
                   ...(form.domain &&
                   ![
-                    "IT & Software", "Data & Analytics", "Electronics & Communication", "Design & UX",
+                    "IT & Software", "Data & Analytics", "Electronics & Communication",
+                    "Electrical / EEE", "Mechanical", "Civil", "Design & UX",
                     "Marketing", "Sales", "Finance", "Engineering", "HR & Ops"
                   ].includes(form.domain)
                     ? [{ value: form.domain, label: form.domain }]
