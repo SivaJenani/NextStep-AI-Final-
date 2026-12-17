@@ -88,10 +88,7 @@ function storageKey(user, key) {
 
 function Field({ label, children, className = "", fieldRef, error }) {
   return (
-    <div
-      className={`${className}${error ? " rounded-xl ring-2 ring-rose-400/70 ring-offset-2 ring-offset-white" : ""}`}
-      ref={fieldRef}
-    >
+    <div className={className} ref={fieldRef}>
       <label className="field-label">{label}</label>
       {children}
       {error && <p className="mt-1.5 text-sm font-semibold text-rose-600">{error}</p>}
@@ -154,7 +151,7 @@ const ChevronDownIcon = () => (
   </svg>
 );
 
-function CustomSelect({ value, onChange, options, placeholder, className = "" }) {
+function CustomSelect({ value, onChange, options, placeholder, className = "", invalid = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -173,7 +170,9 @@ function CustomSelect({ value, onChange, options, placeholder, className = "" })
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
       <div
-        className="field-input flex cursor-pointer items-center justify-between text-sm"
+        className={`field-input flex cursor-pointer items-center justify-between text-sm${
+          invalid ? " border-rose-400 ring-2 ring-rose-300/70 focus:border-rose-400 focus:shadow-none" : ""
+        }`}
         onClick={() => setIsOpen(!isOpen)}
       >
         <span className={selectedOption ? "text-slate-900" : "text-slate-400"}>
@@ -640,7 +639,7 @@ export default function ProfilePage() {
               <input
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
-                className="field-input"
+                className={`field-input${fieldErrors.full_name ? " border-rose-400 ring-2 ring-rose-300/70 focus:border-rose-400 focus:shadow-none" : ""}`}
                 maxLength={120}
                 placeholder="Your full name"
               />
@@ -738,6 +737,7 @@ export default function ProfilePage() {
               error={fieldErrors.experience_level}
             >
               <CustomSelect
+                invalid={Boolean(fieldErrors.experience_level)}
                 value={form.experience_level}
                 onChange={(val) => setForm({ ...form, experience_level: val })}
                 placeholder="Select experience level"
@@ -758,6 +758,7 @@ export default function ProfilePage() {
               error={fieldErrors.mode}
             >
               <CustomSelect
+                invalid={Boolean(fieldErrors.mode)}
                 value={form.mode}
                 onChange={(val) => setForm({ ...form, mode: val })}
                 placeholder="Select mode"
