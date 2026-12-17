@@ -24,6 +24,7 @@ from env_config import load_backend_env
 
 load_backend_env()
 
+import career_content
 import models
 import schemas
 from auth import (
@@ -1603,6 +1604,19 @@ async def skill_dashboard(
 # ---------------------------------------------------------------------
 # Roadmap
 # ---------------------------------------------------------------------
+@app.get("/career/learning")
+def career_learning(
+    role: str = Query(..., min_length=2, max_length=120),
+    domain: str = Query("", max_length=120),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Skills, free courses and certificates for the role the person is targeting."""
+    content = career_content.get_role_learning(role, domain)
+    if not content["role"]:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose a role to see its learning path.")
+    return content
+
+
 @app.get("/roadmap/generate", response_model=schemas.RoadmapResponse)
 async def roadmap(
     role: str | None = None,
