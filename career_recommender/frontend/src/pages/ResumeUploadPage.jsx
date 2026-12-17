@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import { ResumeSkeleton } from "../components/skeletons/PageSkeleton";
 import ScrollToTopButton from "../components/ScrollToTopButton";
 import { motion, AnimatePresence } from "framer-motion";
@@ -628,7 +628,7 @@ export default function ResumeUploadPage() {
       setMessageType("success");
     } catch (error) {
       console.error("Upload error:", error);
-      const backendDetail = String(error.response?.data?.detail || "");
+      const backendDetail = String(getApiErrorMessage(error, ""));
       const invalidResume = /could not extract enough text|doesn't appear to be a valid resume|upload a valid resume pdf/i.test(backendDetail);
       const errMsg = invalidResume
         ? "This file doesn't look like a valid resume. Please upload your resume as a readable PDF with sections such as Education, Experience, Skills, or Projects."
@@ -663,7 +663,7 @@ export default function ResumeUploadPage() {
       setMessage("ATS audit refreshed for the selected target role.");
       setMessageType("success");
     } catch (error) {
-      const errMsg = error.response?.data?.detail || "Unable to refresh ATS audit.";
+      const errMsg = getApiErrorMessage(error, "Unable to refresh ATS audit.");
       toast.error(errMsg);
       setMessage(errMsg);
       setMessageType("error");

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Lock, Save, KeyRound, AlertCircle, CheckCircle2 } from "lucide-react";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 
 export default function AdminSettingsPage() {
   const [apiKey, setApiKey] = useState("");
@@ -31,7 +31,7 @@ export default function AdminSettingsPage() {
     } catch (err) {
       console.error(err);
       setStatus("error");
-      setMessage(err.response?.data?.detail || "Failed to update API key.");
+      setMessage(getApiErrorMessage(err, "Failed to update API key."));
     }
   };
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { DashboardSkeleton } from "../components/skeletons/PageSkeleton";
 import ScrollToTopButton from "../components/ScrollToTopButton";
@@ -60,7 +60,7 @@ export default function DashboardPage({ view = "dashboard" }) {
         if (dashboardRes.status === "fulfilled") {
           setDashboard(dashboardRes.value.data);
         } else {
-          setMessage(dashboardRes.reason?.response?.data?.detail || "Unable to load dashboard.");
+          setMessage(getApiErrorMessage(dashboardRes.reason, "Unable to load dashboard."));
         }
 
         if (profileRes.status === "fulfilled" && profileRes.value.data) {
