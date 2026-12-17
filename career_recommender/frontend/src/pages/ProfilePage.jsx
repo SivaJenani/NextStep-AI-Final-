@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { Check } from "lucide-react";
-import client from "../api/client";
+import client, { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { ProfileSkeleton } from "../components/skeletons/PageSkeleton";
 import { getOpportunityModeMismatch, correctRoleSpelling } from "../utils/opportunityMode";
@@ -444,7 +444,7 @@ export default function ProfilePage() {
       window.clearTimeout(savedNoticeTimer.current);
       savedNoticeTimer.current = window.setTimeout(() => setShowSavedNotice(false), 2500);
     } catch (error) {
-      toast.error(error.response?.data?.detail || error.message || "Unable to save profile.");
+      toast.error(getApiErrorMessage(error, "Unable to save profile."));
     } finally {
       setSaving(false);
     }
@@ -481,7 +481,7 @@ export default function ProfilePage() {
       });
       setMatchPreview(data);
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Unable to build a match preview.");
+      toast.error(getApiErrorMessage(error, "Unable to build a match preview."));
     } finally {
       setPreviewLoading(false);
     }
@@ -495,7 +495,7 @@ export default function ProfilePage() {
       });
       toast.success(data.message || "Notification subscription saved.");
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Unable to save notification preferences.");
+      toast.error(getApiErrorMessage(error, "Unable to save notification preferences."));
     }
   };
 
