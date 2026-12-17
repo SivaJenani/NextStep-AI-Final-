@@ -69,6 +69,7 @@ const STANDARD_ROLES = [
   "Data Engineer",
   "Cloud Engineer",
   "Systems Engineer",
+  "Graduate Engineer Trainee",
   "VLSI Design Engineer",
   "Physical Design Engineer",
   "Design Verification Engineer",

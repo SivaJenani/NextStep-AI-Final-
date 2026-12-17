@@ -39,7 +39,7 @@ const ROLE_OPTIONS_BY_DOMAIN = {
   Marketing: ["Marketing Associate", "Digital Marketing Specialist", "SEO Specialist"],
   Sales: ["Sales Executive", "Business Development Executive", "Account Manager"],
   Finance: ["Financial Analyst", "Accountant", "Risk Analyst"],
-  Engineering: ["Software Engineer", "Systems Engineer", "Project Engineer"],
+  Engineering: ["Software Engineer", "Graduate Engineer Trainee", "Project Engineer"],
   "HR & Ops": ["HR Associate", "Operations Analyst", "Project Coordinator"],
 };
 
