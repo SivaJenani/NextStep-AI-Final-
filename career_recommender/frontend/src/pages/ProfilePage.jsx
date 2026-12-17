@@ -658,18 +658,6 @@ export default function ProfilePage() {
               <input className="field-input" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} placeholder="e.g. Computer Science" />
             </Field>
 
-            <Field label="Domicile state">
-              <input className="field-input" value={form.domicile_state} onChange={(e) => setForm({ ...form, domicile_state: e.target.value })} placeholder="e.g. Maharashtra" />
-            </Field>
-
-            <Field label="Gender">
-              <CustomSelect value={form.gender} onChange={(val) => setForm({ ...form, gender: val })} placeholder="Prefer not to say" options={[{ value: "women", label: "Woman" }, { value: "men", label: "Man" }, { value: "other", label: "Other" }, { value: "prefer_not_to_say", label: "Prefer not to say" }]} />
-            </Field>
-
-            <Field label="Reservation category">
-              <CustomSelect value={form.reservation_category} onChange={(val) => setForm({ ...form, reservation_category: val })} placeholder="Select category" options={[{ value: "General", label: "General" }, { value: "EWS", label: "EWS" }, { value: "OBC-NCL", label: "OBC-NCL" }, { value: "SC", label: "SC" }, { value: "ST", label: "ST" }, { value: "PwBD", label: "PwBD" }, { value: "Ex-servicemen", label: "Ex-servicemen" }]} />
-            </Field>
-
             <Field label="Years of experience">
               <input
                 type="number"
@@ -680,10 +668,6 @@ export default function ProfilePage() {
                 onChange={(e) => setForm({ ...form, years_of_experience: e.target.value === "" ? "" : Number(e.target.value) })}
                 placeholder="0"
               />
-            </Field>
-
-            <Field label="Age">
-              <input type="number" min="10" max="100" className="field-input" value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value === "" ? "" : Number(e.target.value) })} placeholder="e.g. 24" />
             </Field>
 
             <Field label="Experience level">
