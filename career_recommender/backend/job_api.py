@@ -779,6 +779,14 @@ def _candidate_queries(role_query: str, mode: str) -> list[str]:
 
 
 ROLE_ACRONYMS = {
+    "vlsi": "VLSI",
+    "dft": "DFT",
+    "pcb": "PCB",
+    "rf": "RF",
+    "dsp": "DSP",
+    "iot": "IoT",
+    "ecu": "ECU",
+    "asic": "ASIC",
     "qa": "QA",
     "ai": "AI",
     "ml": "ML",
@@ -959,9 +967,9 @@ EXTRA_COMPANY_ROLE_KEYWORDS = {
     "Flipkart": ["security", "mobile", "data engineer", "ml"],
     "Naukri.com / InfoEdge": ["mobile", "data engineer", "qa", "ml"],
     "BrowserStack": ["qa", "testing", "automation test", "sdet", "playwright", "selenium"],
-    "NVIDIA India": ["ai", "ml", "systems", "embedded", "cloud"],
-    "AMD India": ["systems", "embedded", "firmware", "ai", "ml"],
-    "Texas Instruments India": ["systems", "embedded", "firmware", "rtos"],
+    "NVIDIA India": ["ai", "ml", "systems", "embedded", "cloud", "vlsi", "asic", "verilog"],
+    "AMD India": ["systems", "embedded", "firmware", "ai", "ml", "vlsi", "verilog", "physical design"],
+    "Texas Instruments India": ["systems", "embedded", "firmware", "rtos", "analog", "mixed-signal", "vlsi", "power electronics"],
     "JPMorgan Chase India": ["security", "cloud", "data engineer", "qa"],
     "Goldman Sachs India": ["security", "cloud", "data engineer", "qa"],
     "Visa India": ["security", "cloud", "data engineer", "qa"],
@@ -973,6 +981,39 @@ for _company in CURATED_COMPANIES:
         _company["role_keywords"] = list(dict.fromkeys([*_company["role_keywords"], *_extra]))
 
 # Real employers for the new roles. Careers URLs verified 2026-12-17.
+ECE_COMPANIES = [
+    {
+        "name": "Bosch India",
+        "careers_url": "https://www.bosch.in/careers/",
+        "category": "Automotive Electronics / Embedded",
+        "locations": ["Bengaluru", "Coimbatore", "Pune", "Hyderabad", "India"],
+        "role_keywords": ["embedded", "automotive", "ecu", "can", "firmware", "hardware", "power electronics", "fresher", "intern"],
+    },
+    {
+        "name": "Analog Devices India",
+        "careers_url": "https://www.analog.com/en/about-adi/careers.html",
+        "category": "Analog / Mixed-Signal Semiconductor",
+        "locations": ["Bengaluru", "Hyderabad", "Pune", "India"],
+        "role_keywords": ["analog", "mixed-signal", "vlsi", "circuit design", "spice", "hardware", "fresher", "intern"],
+    },
+    {
+        "name": "Nokia India",
+        "careers_url": "https://www.nokia.com/careers/",
+        "category": "Telecom Equipment",
+        "locations": ["Chennai", "Bengaluru", "Noida", "Pune", "India"],
+        "role_keywords": ["telecom", "5g", "wireless", "rf", "network", "embedded", "firmware", "fresher", "intern"],
+    },
+    {
+        "name": "Ericsson India",
+        "careers_url": "https://www.ericsson.com/en/careers",
+        "category": "Telecom Equipment",
+        "locations": ["Chennai", "Bengaluru", "Noida", "Gurugram", "India"],
+        "role_keywords": ["telecom", "5g", "lte", "wireless", "network", "rf", "signal processing", "fresher", "intern"],
+    },
+]
+
+CURATED_COMPANIES.extend(ECE_COMPANIES)
+
 CURATED_COMPANIES.extend(
     [
         {

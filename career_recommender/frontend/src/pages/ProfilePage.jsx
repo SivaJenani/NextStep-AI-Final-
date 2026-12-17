@@ -28,11 +28,13 @@ const suggestedSkills = [
   "REST API", "SQL", "PostgreSQL", "Git", "GitHub", "Docker",
   "AWS", "Azure", "HTML", "CSS", "Testing", "Data Analysis",
   "Communication", "Agile", "Linux", "Cloud", "Machine Learning",
+  "Verilog", "Embedded C", "MATLAB", "PCB Design", "Signal Processing", "RTOS",
 ];
 
 const ROLE_OPTIONS_BY_DOMAIN = {
   "IT & Software": ["Backend Developer", "Frontend Developer", "Full Stack Developer", "DevOps Engineer", "Cybersecurity Analyst", "AI/ML Engineer", "QA/Test Engineer", "Mobile App Developer", "Cloud Engineer", "Systems Engineer"],
   "Data & Analytics": ["Data Analyst", "Business Analyst", "Machine Learning Engineer", "Data Engineer"],
+  "Electronics & Communication": ["VLSI Design Engineer", "Physical Design Engineer", "Design Verification Engineer", "VLSI Test / DFT Engineer", "Analog / Mixed-Signal Design Engineer", "Embedded Systems Engineer", "IoT Engineer", "Hardware / PCB Design Engineer", "Automotive Electronics / ECU Engineer", "Robotics & Automation Engineer", "RF / Antenna Design Engineer", "Signal Processing (DSP) Engineer", "Telecom / Network Engineer", "Satellite & Space Communication Engineer", "Power Electronics Engineer", "Semiconductor Process / Fabrication Engineer"],
   "Design & UX": ["UX Designer", "Product Designer", "UI Designer"],
   Marketing: ["Marketing Associate", "Digital Marketing Specialist", "SEO Specialist"],
   Sales: ["Sales Executive", "Business Development Executive", "Account Manager"],
@@ -671,6 +673,7 @@ export default function ProfilePage() {
                 options={[
                   { value: "IT & Software", label: "IT & Software" },
                   { value: "Data & Analytics", label: "Data & Analytics" },
+                  { value: "Electronics & Communication", label: "Electronics & Communication" },
                   { value: "Design & UX", label: "Design & UX" },
                   { value: "Marketing", label: "Marketing" },
                   { value: "Sales", label: "Sales" },
@@ -679,7 +682,7 @@ export default function ProfilePage() {
                   { value: "HR & Ops", label: "HR & Ops" },
                   ...(form.domain &&
                   ![
-                    "IT & Software", "Data & Analytics", "Design & UX",
+                    "IT & Software", "Data & Analytics", "Electronics & Communication", "Design & UX",
                     "Marketing", "Sales", "Finance", "Engineering", "HR & Ops"
                   ].includes(form.domain)
                     ? [{ value: form.domain, label: form.domain }]

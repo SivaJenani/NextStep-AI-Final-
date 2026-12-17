@@ -307,6 +307,208 @@ ADJACENT_SKILL_HINTS = {
     "ui/ux": ["figma", "react"],
 }
 
+# Electronics & Communication vocabulary (added 2026-12-17 with the ECE roles).
+COMMON_SKILLS.update(
+    {
+        # Digital design and silicon
+        "electronics",
+        "digital electronics",
+        "circuit design",
+        "analog circuits",
+        "mixed-signal design",
+        "cmos",
+        "asic",
+        "fpga",
+        "verilog",
+        "systemverilog",
+        "vhdl",
+        "synthesis",
+        "static timing analysis",
+        "physical design",
+        "floorplanning",
+        "place and route",
+        "dft",
+        "scan insertion",
+        "atpg",
+        "uvm",
+        "formal verification",
+        "testbench",
+        "spice",
+        "cadence virtuoso",
+        "layout design",
+        "tcl",
+        "perl",
+        "xilinx vivado",
+        "quartus",
+        # Embedded, hardware and automotive
+        "embedded c",
+        "rtos",
+        "freertos",
+        "firmware",
+        "microcontrollers",
+        "embedded linux",
+        "pcb design",
+        "altium designer",
+        "kicad",
+        "schematic capture",
+        "hardware debugging",
+        "oscilloscope",
+        "emc/emi",
+        "serial protocols",
+        "can bus",
+        "autosar",
+        "automotive electronics",
+        "ecu",
+        "functional safety",
+        "iso 26262",
+        "robotics",
+        "ros",
+        "plc",
+        "industrial automation",
+        "sensors",
+        "motor control",
+        # IoT
+        "iot protocols",
+        "mqtt",
+        "lorawan",
+        "zigbee",
+        "bluetooth low energy",
+        # Communication and signal
+        "rf design",
+        "antenna design",
+        "wireless communication",
+        "signal processing",
+        "dsp",
+        "matlab",
+        "simulink",
+        "gnuradio",
+        "hfss",
+        "ansys",
+        "ads (keysight)",
+        "labview",
+        "link budget",
+        "telecom networks",
+        "network protocols",
+        "tcp/ip",
+        "networking",
+        "optical networks",
+        "5g",
+        "lte",
+        "satellite communication",
+        # Power and semiconductor process
+        "power electronics",
+        "dc-dc converters",
+        "semiconductor fabrication",
+        "wafer processing",
+        "cleanroom processes",
+        "device physics",
+        "yield analysis",
+        "statistics",
+    }
+)
+
+ECE_SKILL_FAMILIES = (
+    {
+        "name": "VLSI & Semiconductor",
+        "skills": [
+            "verilog",
+            "systemverilog",
+            "vhdl",
+            "asic",
+            "fpga",
+            "cmos",
+            "synthesis",
+            "static timing analysis",
+            "physical design",
+            "floorplanning",
+            "place and route",
+            "dft",
+            "scan insertion",
+            "atpg",
+            "uvm",
+            "formal verification",
+            "testbench",
+            "spice",
+            "cadence virtuoso",
+            "layout design",
+            "mixed-signal design",
+            "tcl",
+            "xilinx vivado",
+            "quartus",
+            "semiconductor fabrication",
+            "wafer processing",
+            "cleanroom processes",
+            "device physics",
+            "yield analysis",
+        ],
+    },
+    {
+        "name": "Embedded, Hardware & Networks",
+        "skills": [
+            "electronics",
+            "digital electronics",
+            "circuit design",
+            "analog circuits",
+            "embedded c",
+            "rtos",
+            "freertos",
+            "firmware",
+            "microcontrollers",
+            "embedded linux",
+            "pcb design",
+            "altium designer",
+            "kicad",
+            "schematic capture",
+            "hardware debugging",
+            "oscilloscope",
+            "emc/emi",
+            "serial protocols",
+            "can bus",
+            "autosar",
+            "automotive electronics",
+            "ecu",
+            "functional safety",
+            "iso 26262",
+            "robotics",
+            "ros",
+            "plc",
+            "industrial automation",
+            "sensors",
+            "motor control",
+            "iot protocols",
+            "mqtt",
+            "lorawan",
+            "zigbee",
+            "bluetooth low energy",
+            "rf design",
+            "antenna design",
+            "wireless communication",
+            "signal processing",
+            "dsp",
+            "matlab",
+            "simulink",
+            "gnuradio",
+            "hfss",
+            "ansys",
+            "ads (keysight)",
+            "labview",
+            "link budget",
+            "telecom networks",
+            "network protocols",
+            "tcp/ip",
+            "networking",
+            "optical networks",
+            "5g",
+            "lte",
+            "satellite communication",
+            "power electronics",
+            "dc-dc converters",
+        ],
+    },
+)
+
+SKILL_FAMILY_GROUPS = SKILL_FAMILY_GROUPS + ECE_SKILL_FAMILIES
+
 SKILL_TERM_LOOKUP = {skill: skill for skill in COMMON_SKILLS}
 SKILL_TERM_LOOKUP.update(SKILL_ALIASES)
 
@@ -1733,6 +1935,29 @@ ROLE_SKILL_REQUIREMENTS = {
 }
 
 
+# Electronics & Communication roles (added 2026-12-17). Every earlier role keeps
+# its exact requirement set; these are additional entries only.
+ROLE_SKILL_REQUIREMENTS.update(
+    {
+        "VLSI Design Engineer": {"verilog", "systemverilog", "vhdl", "digital electronics", "cmos", "asic", "fpga", "synthesis", "static timing analysis", "linux", "python", "git"},
+        "Physical Design Engineer": {"physical design", "floorplanning", "place and route", "static timing analysis", "synthesis", "cmos", "asic", "tcl", "perl", "linux", "python"},
+        "Design Verification Engineer": {"systemverilog", "uvm", "verilog", "testbench", "formal verification", "asic", "digital electronics", "python", "linux", "git"},
+        "VLSI Test / DFT Engineer": {"dft", "scan insertion", "atpg", "systemverilog", "verilog", "testbench", "asic", "python", "linux", "hardware debugging"},
+        "Analog / Mixed-Signal Design Engineer": {"analog circuits", "mixed-signal design", "spice", "cadence virtuoso", "layout design", "cmos", "circuit design", "matlab", "python", "electronics"},
+        "Embedded Systems Engineer": {"embedded c", "rtos", "freertos", "firmware", "microcontrollers", "c++", "electronics", "serial protocols", "embedded linux", "can bus", "git"},
+        "IoT Engineer": {"iot protocols", "mqtt", "lorawan", "zigbee", "bluetooth low energy", "embedded c", "microcontrollers", "sensors", "python", "firmware", "api"},
+        "Hardware / PCB Design Engineer": {"pcb design", "altium designer", "kicad", "schematic capture", "circuit design", "electronics", "emc/emi", "hardware debugging", "oscilloscope", "digital electronics"},
+        "Automotive Electronics / ECU Engineer": {"automotive electronics", "ecu", "can bus", "autosar", "embedded c", "functional safety", "iso 26262", "rtos", "microcontrollers", "matlab", "simulink"},
+        "Robotics & Automation Engineer": {"robotics", "ros", "python", "c++", "plc", "industrial automation", "sensors", "microcontrollers", "motor control", "linux", "matlab"},
+        "RF / Antenna Design Engineer": {"rf design", "antenna design", "wireless communication", "hfss", "ansys", "ads (keysight)", "signal processing", "matlab", "link budget", "electronics", "python"},
+        "Signal Processing (DSP) Engineer": {"signal processing", "dsp", "matlab", "python", "c++", "simulink", "gnuradio", "wireless communication", "embedded c", "fpga"},
+        "Telecom / Network Engineer": {"telecom networks", "network protocols", "tcp/ip", "networking", "5g", "lte", "optical networks", "linux", "python", "wireless communication"},
+        "Satellite & Space Communication Engineer": {"satellite communication", "link budget", "rf design", "wireless communication", "signal processing", "telecom networks", "matlab", "antenna design", "python", "hfss", "simulink"},
+        "Power Electronics Engineer": {"power electronics", "dc-dc converters", "motor control", "circuit design", "analog circuits", "electronics", "matlab", "simulink", "embedded c", "pcb design"},
+        "Semiconductor Process / Fabrication Engineer": {"semiconductor fabrication", "wafer processing", "device physics", "yield analysis", "cleanroom processes", "cmos", "electronics", "python", "statistics", "data analysis"},
+    }
+)
+
 def suggest_roles_by_skills(user_skills: list[str], domain: str | None = None) -> list[dict]:
     normalized_user = set(normalize_skills(user_skills))
     role_scores = []
@@ -1766,7 +1991,11 @@ def suggest_roles_by_skills(user_skills: list[str], domain: str | None = None) -
             fallback_roles = ["Mobile App Developer"]
         elif "data engineer" in dom or "etl" in dom or "data platform" in dom:
             fallback_roles = ["Data Engineer"]
-        elif "systems" in dom or "embedded" in dom or "firmware" in dom:
+        elif "electronics" in dom or "ece" in dom or "vlsi" in dom or "semiconductor" in dom:
+            fallback_roles = ["VLSI Design Engineer", "Embedded Systems Engineer", "RF / Antenna Design Engineer"]
+        elif "telecom" in dom or "communication" in dom:
+            fallback_roles = ["Telecom / Network Engineer", "RF / Antenna Design Engineer"]
+        elif "systems" in dom:
             fallback_roles = ["Systems Engineer"]
         elif "frontend" in dom:
             fallback_roles = ["Frontend Developer", "UI/UX Designer"]

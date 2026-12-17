@@ -1153,7 +1153,433 @@ FAMILY_BLUEPRINTS: dict[str, dict[str, Any]] = {
 }
 
 
+FAMILY_BLUEPRINTS.update({
+    "vlsi": {
+        "starter_skills": ["digital electronics", "verilog", "c", "linux", "python"],
+        "total_time": "9-12 months",
+        "route_options": [
+            {
+                "title": "RTL design route",
+                "duration": "9-10 months",
+                "description": "Digital design and Verilog first, then synthesizable RTL and timing closure on small blocks. The shortest path to a design offer.",
+                "recommended": True,
+            },
+            {
+                "title": "Verification route",
+                "duration": "9-11 months",
+                "description": "SystemVerilog and UVM from the start; you build testbenches, coverage and regressions rather than RTL.",
+                "recommended": False,
+            },
+            {
+                "title": "Physical design route",
+                "duration": "10-12 months",
+                "description": "Synthesis, floorplanning and place-and-route on an open PDK, with timing and DRC signoff as the goal.",
+                "recommended": False,
+            },
+        ],
+        "steps": [
+            {
+                "title": "Digital Design Foundations",
+                "time_estimate": "2 months",
+                "timeline": "Month 1-2",
+                "objective": "Become fluent in what a gate, a flop and a clock actually do, and read a datasheet without guessing.",
+                "technical_skills": ["digital electronics", "cmos", "verilog", "linux"],
+                "soft_skills": ["problem decomposition", "careful reading", "documentation"],
+                "tools": ["Icarus Verilog", "GTKWave", "Linux shell"],
+                "learning_resources": ["HDLBits practice sets", "Digital Design by Morris Mano, chapters 1-4"],
+                "certifications": ["HDLBits completion"],
+                "projects": ["Build and simulate an 8-bit ALU and a synchronous FIFO in Verilog"],
+                "salary_india": "INR 3.0-5.0 LPA",
+            },
+            {
+                "title": "RTL Coding and Simulation",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 3-5",
+                "objective": "Write synthesizable RTL for a real block and prove it with a self-checking testbench, not waveforms by eye.",
+                "technical_skills": ["verilog", "systemverilog", "testbench", "static timing analysis"],
+                "soft_skills": ["test discipline", "clear naming", "debugging patience"],
+                "tools": ["Vivado or Quartus", "Verilator", "GTKWave"],
+                "learning_resources": ["Verification-first RTL tutorials", "OpenTitan block walkthroughs"],
+                "certifications": ["Vivado design flow badge"],
+                "projects": ["Write synthesizable RTL for an AXI-lite peripheral with a self-checking testbench"],
+                "salary_india": "INR 4.5-7.5 LPA",
+            },
+            {
+                "title": "Verification with SystemVerilog and UVM",
+                "time_estimate": "3 months",
+                "timeline": "Month 6-8",
+                "objective": "Build a constrained-random environment with functional coverage, so bugs are found by the bench and not by the customer.",
+                "technical_skills": ["systemverilog", "uvm", "testbench", "formal verification"],
+                "soft_skills": ["structured thinking", "written bug reports", "peer review"],
+                "tools": ["Questa or VCS (Verilator and cocotb for a free path)", "Git"],
+                "learning_resources": ["UVM cookbook chapters 1-6", "cocotb tutorials"],
+                "certifications": ["Verification academy UVM track"],
+                "projects": ["Build a UVM environment for a small SoC block with functional coverage above 90 percent"],
+                "salary_india": "INR 6.0-10.0 LPA",
+            },
+            {
+                "title": "Synthesis, Timing and Physical Design",
+                "time_estimate": "3 months",
+                "timeline": "Month 9-11",
+                "objective": "Take a block from RTL to GDSII on an open PDK and explain every timing path that fails.",
+                "technical_skills": ["synthesis", "static timing analysis", "floorplanning", "place and route", "physical design", "tcl"],
+                "soft_skills": ["constraint thinking", "systematic signoff", "documentation"],
+                "tools": ["Yosys", "OpenROAD", "OpenLane", "Sky130 PDK"],
+                "learning_resources": ["OpenLane documentation", "Sky130 workshop notebooks"],
+                "certifications": ["OpenROAD flow training"],
+                "projects": ["Take one RTL block through synthesis to GDSII on Sky130 and close timing at the target clock"],
+                "salary_india": "INR 7.0-12.0 LPA",
+            },
+            {
+                "title": "Interview and Tape-out Readiness",
+                "time_estimate": "1-2 months",
+                "timeline": "Month 12",
+                "objective": "Turn the portfolio into interview answers: what you built, what broke, how you debugged it, what you would do differently.",
+                "technical_skills": ["dft", "scan insertion", "formal verification", "documentation"],
+                "soft_skills": ["explaining trade-offs", "interview practice", "storytelling from evidence"],
+                "tools": ["Git", "LaTeX or Markdown portfolio", "Timing report tooling"],
+                "learning_resources": ["ASIC interview question banks", "DFT fundamentals primer"],
+                "certifications": ["Cadence or Synopsys learning paths (free tier)"],
+                "projects": ["Publish a portfolio with one block, its testbench, timing report and layout screenshots"],
+                "salary_india": "INR 9.0-16.0 LPA",
+            },
+        ],
+        "target_template": {
+            "title": "VLSI Engineer",
+            "time_estimate": "1 month",
+            "timeline": "Final month",
+            "objective": "Hold your own in a silicon interview: explain your block, its timing, its verification and what you would fix.",
+            "technical_skills": ["static timing analysis", "systemverilog", "uvm", "physical design", "dft"],
+            "soft_skills": ["trade-off reasoning", "clear explanation", "ownership"],
+            "tools": ["Git", "Vivado or Quartus", "OpenROAD", "Waveform viewers"],
+            "learning_resources": ["ASIC design interview question banks", "Tape-out postmortems"],
+            "certifications": ["Cadence or Synopsys learning path"],
+            "projects": ["One RTL block with testbench, timing report and layout in a single portfolio page"],
+            "salary_india": "INR 9.0-16.0 LPA",
+        },
+    },
+    "embedded_hardware": {
+        "starter_skills": ["c", "microcontrollers", "electronics", "embedded c", "linux"],
+        "total_time": "8-11 months",
+        "route_options": [
+            {
+                "title": "Firmware route",
+                "duration": "8-10 months",
+                "description": "Bare-metal C, drivers and an RTOS, with hardware debugging on a real board. The most common entry into embedded teams.",
+                "recommended": True,
+            },
+            {
+                "title": "Hardware and PCB route",
+                "duration": "8-10 months",
+                "description": "Schematic, layout and bring-up first, so you can own a board from netlist to working prototype.",
+                "recommended": False,
+            },
+            {
+                "title": "Connected products and IoT route",
+                "duration": "8-10 months",
+                "description": "Firmware plus cloud plumbing: sensors, wireless protocols and a dashboard someone can actually use.",
+                "recommended": False,
+            },
+        ],
+        "steps": [
+            {
+                "title": "Electronics and C Foundations",
+                "time_estimate": "2 months",
+                "timeline": "Month 1-2",
+                "objective": "Read a schematic, use a multimeter and oscilloscope, and write C that talks to a pin.",
+                "technical_skills": ["circuit design", "digital electronics", "c", "microcontrollers"],
+                "soft_skills": ["safety habits", "meticulous notes", "curiosity"],
+                "tools": ["Arduino or STM32 Nucleo", "Multimeter", "Oscilloscope"],
+                "learning_resources": ["Embedded C basics", "Make: Electronics chapters 1-3"],
+                "certifications": ["Arduino fundamentals certificate"],
+                "projects": ["Blink an LED, read one sensor and drive a motor, all from your own C code"],
+                "salary_india": "INR 2.5-4.5 LPA",
+            },
+            {
+                "title": "Bare-metal Firmware",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 3-5",
+                "objective": "Write drivers from the datasheet: GPIO, UART, I2C, interrupts and timers, with no library hiding the registers.",
+                "technical_skills": ["embedded c", "firmware", "microcontrollers", "serial protocols", "hardware debugging"],
+                "soft_skills": ["reading datasheets", "defensive coding", "debugging patience"],
+                "tools": ["STM32CubeIDE", "Logic analyzer", "gdb"],
+                "learning_resources": ["STM32 reference manual, GPIO and I2C chapters", "Bare-metal tutorials"],
+                "certifications": ["STM32 certification track (optional)"],
+                "projects": ["Write a bare-metal I2C sensor driver with interrupt-driven sampling and a UART console"],
+                "salary_india": "INR 4.0-6.5 LPA",
+            },
+            {
+                "title": "RTOS and Embedded Linux",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 6-7",
+                "objective": "Split work into tasks with real priorities, then move up to Linux on a single-board computer.",
+                "technical_skills": ["rtos", "freertos", "embedded linux", "can bus"],
+                "soft_skills": ["concurrency reasoning", "systematic testing", "clear documentation"],
+                "tools": ["FreeRTOS", "Raspberry Pi", "Yocto or Buildroot"],
+                "learning_resources": ["Mastering the FreeRTOS Real Time Kernel", "Bootlin embedded Linux slides"],
+                "certifications": ["FreeRTOS tutorial completion"],
+                "projects": ["Build a multi-task data logger on FreeRTOS with a UART console and watchdog recovery"],
+                "salary_india": "INR 5.5-9.0 LPA",
+            },
+            {
+                "title": "PCB Design and Board Bring-up",
+                "time_estimate": "2 months",
+                "timeline": "Month 8-9",
+                "objective": "Design a board that can be manufactured, then find out what you got wrong when it comes back.",
+                "technical_skills": ["pcb design", "kicad", "schematic capture", "emc/emi", "hardware debugging"],
+                "soft_skills": ["attention to detail", "cost awareness", "documentation"],
+                "tools": ["KiCad", "Altium Designer (student)", "Oscilloscope", "Bench supply"],
+                "learning_resources": ["KiCad like a Pro", "IPC-2221 design basics"],
+                "certifications": ["KiCad certification (optional)"],
+                "projects": ["Design a 2-layer sensor node board, get it fabricated and bring it up to first working firmware"],
+                "salary_india": "INR 6.0-10.0 LPA",
+            },
+            {
+                "title": "Connected Product Portfolio",
+                "time_estimate": "2 months",
+                "timeline": "Month 10-11",
+                "objective": "Ship an end-to-end device: firmware, wireless link, backend and a dashboard, with logs that explain failures.",
+                "technical_skills": ["iot protocols", "mqtt", "bluetooth low energy", "sensors", "python"],
+                "soft_skills": ["product thinking", "written walkthroughs", "reliability habits"],
+                "tools": ["ESP32", "MQTT broker", "Grafana", "Git"],
+                "learning_resources": ["MQTT essentials", "ESP-IDF getting started"],
+                "certifications": ["AWS IoT or Azure IoT fundamentals (free tier)"],
+                "projects": ["Publish an IoT node that survives a power cycle, publishes to a dashboard and reports its own health"],
+                "salary_india": "INR 7.0-12.0 LPA",
+            },
+        ],
+        "target_template": {
+            "title": "Embedded Engineer",
+            "time_estimate": "1 month",
+            "timeline": "Final month",
+            "objective": "Show a working device you built end to end, and defend every design choice in it.",
+            "technical_skills": ["embedded c", "rtos", "pcb design", "hardware debugging", "iot protocols"],
+            "soft_skills": ["debugging patience", "cost awareness", "documentation"],
+            "tools": ["Oscilloscope", "Logic analyzer", "KiCad", "Git"],
+            "learning_resources": ["Embedded interview question banks", "Hardware bring-up postmortems"],
+            "certifications": ["FreeRTOS or STM32 certification"],
+            "projects": ["One board plus firmware plus dashboard, documented from schematic to logs"],
+            "salary_india": "INR 7.0-12.0 LPA",
+        },
+    },
+    "telecom": {
+        "starter_skills": ["signal processing", "matlab", "networking", "python", "linux"],
+        "total_time": "8-11 months",
+        "route_options": [
+            {
+                "title": "RF and antenna route",
+                "duration": "9-11 months",
+                "description": "Impedance, matching and radiation first, then simulation and measurement of a real antenna.",
+                "recommended": True,
+            },
+            {
+                "title": "Signal processing route",
+                "duration": "8-10 months",
+                "description": "DSP maths and implementation: filters, modulation, estimation, then a working software radio link.",
+                "recommended": False,
+            },
+            {
+                "title": "Telecom network route",
+                "duration": "8-10 months",
+                "description": "Access, transport and core networks, protocol traces and the operational side of a live network.",
+                "recommended": False,
+            },
+        ],
+        "steps": [
+            {
+                "title": "Signals and Systems Refresher",
+                "time_estimate": "2 months",
+                "timeline": "Month 1-2",
+                "objective": "Get comfortable with sampling, Fourier, filters and noise, and implement each one in code rather than only on paper.",
+                "technical_skills": ["signal processing", "matlab", "python"],
+                "soft_skills": ["mathematical honesty", "plotting discipline", "patience"],
+                "tools": ["MATLAB or Octave", "Python with numpy and scipy"],
+                "learning_resources": ["Oppenheim signals and systems lectures", "Think DSP by Allen Downey"],
+                "certifications": ["MATLAB Onramp"],
+                "projects": ["Implement FFT filtering and plot a BER curve for a QPSK link in Python"],
+                "salary_india": "INR 2.5-4.5 LPA",
+            },
+            {
+                "title": "Digital Communication",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 3-4",
+                "objective": "Build a working digital link end to end: modulate, transmit, add noise, demodulate and measure what you lost.",
+                "technical_skills": ["wireless communication", "dsp", "simulink", "lte", "5g"],
+                "soft_skills": ["experiment design", "clear reporting", "debugging"],
+                "tools": ["GNU Radio", "Simulink", "RTL-SDR dongle"],
+                "learning_resources": ["GNU Radio tutorials", "Sklar digital communications chapters 1-5"],
+                "certifications": ["GNU Radio academy"],
+                "projects": ["Build a QPSK transmitter and receiver in GNU Radio and measure EVM and BER against theory"],
+                "salary_india": "INR 4.0-7.0 LPA",
+            },
+            {
+                "title": "RF, Antenna and Link Budget",
+                "time_estimate": "3 months",
+                "timeline": "Month 5-7",
+                "objective": "Design an antenna that meets a spec, simulate it, then measure it and explain the difference.",
+                "technical_skills": ["rf design", "antenna design", "link budget", "hfss", "ansys"],
+                "soft_skills": ["spec discipline", "measurement care", "documentation"],
+                "tools": ["HFSS or CST (student)", "Vector network analyzer", "Smith chart tools"],
+                "learning_resources": ["Antenna Theory by Balanis, chapters 1-4", "Microwave Engineering basics"],
+                "certifications": ["Ansys student certification"],
+                "projects": ["Design and simulate a 2.4 GHz patch antenna and compute the full link budget for a 100 m link"],
+                "salary_india": "INR 5.5-9.5 LPA",
+            },
+            {
+                "title": "Networks and Telecom Systems",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 8-9",
+                "objective": "Follow a call from the handset to the core: what each interface carries and how to prove it from a trace.",
+                "technical_skills": ["telecom networks", "network protocols", "tcp/ip", "optical networks", "linux"],
+                "soft_skills": ["systems thinking", "trace reading", "incident writing"],
+                "tools": ["Wireshark", "Cisco Packet Tracer", "Linux networking tools"],
+                "learning_resources": ["5G NR in bullets", "Computer Networking: a Top-Down Approach, transport chapters"],
+                "certifications": ["Cisco CCNA or Nokia associate track"],
+                "projects": ["Trace and document one call flow across an LTE or 5G core lab setup, interface by interface"],
+                "salary_india": "INR 5.0-8.5 LPA",
+            },
+            {
+                "title": "Specialise and Certify",
+                "time_estimate": "1-2 months",
+                "timeline": "Month 10-11",
+                "objective": "Pick the sub-field you want to be hired for and produce one artefact that proves it.",
+                "technical_skills": ["satellite communication", "optical networks", "python", "documentation"],
+                "soft_skills": ["focus", "interview storytelling", "peer review"],
+                "tools": ["Python notebooks", "Git", "Markdown portfolio"],
+                "learning_resources": ["Satellite communications primer", "Optical fibre link design notes"],
+                "certifications": ["Nokia or Ericsson associate certification"],
+                "projects": ["Publish a link-budget calculator plus one measured antenna or link result with method notes"],
+                "salary_india": "INR 7.0-12.0 LPA",
+            },
+        ],
+        "target_template": {
+            "title": "Telecom Engineer",
+            "time_estimate": "1 month",
+            "timeline": "Final month",
+            "objective": "Prove one measured result in RF, DSP or networks, and explain the theory behind the numbers.",
+            "technical_skills": ["rf design", "signal processing", "telecom networks", "link budget", "python"],
+            "soft_skills": ["measurement discipline", "clear reporting", "focus"],
+            "tools": ["GNU Radio", "HFSS or CST", "Wireshark", "VNA"],
+            "learning_resources": ["RF and telecom interview question banks", "Link budget worked examples"],
+            "certifications": ["Nokia, Ericsson or Cisco associate track"],
+            "projects": ["A measured antenna or link result plus the calculator that predicted it"],
+            "salary_india": "INR 7.0-12.0 LPA",
+        },
+    },
+    "semiconductor_fab": {
+        "starter_skills": ["device physics", "electronics", "semiconductor fabrication", "python", "statistics"],
+        "total_time": "8-11 months",
+        "route_options": [
+            {
+                "title": "Process integration route",
+                "duration": "9-11 months",
+                "description": "Own a flow: each process step, its window and how steps interact across a lot.",
+                "recommended": True,
+            },
+            {
+                "title": "Yield and defect engineering route",
+                "duration": "8-10 months",
+                "description": "Data-led: wafer maps, defect signatures, excursion response and yield learning.",
+                "recommended": False,
+            },
+            {
+                "title": "Packaging and test route",
+                "duration": "8-10 months",
+                "description": "Assembly, reliability and test programme design for parts leaving the fab.",
+                "recommended": False,
+            },
+        ],
+        "steps": [
+            {
+                "title": "Semiconductor Device Physics",
+                "time_estimate": "2 months",
+                "timeline": "Month 1-2",
+                "objective": "Explain how a MOSFET turns on, where the leakage comes from, and what scaling does to both.",
+                "technical_skills": ["device physics", "electronics", "cmos"],
+                "soft_skills": ["physical intuition", "careful reading", "note keeping"],
+                "tools": ["Python", "Jupyter"],
+                "learning_resources": ["Semiconductor Device Fundamentals by Pierret, chapters 1-5", "MOSFET IV curve notebooks"],
+                "certifications": ["Semiconductor 101 (SIA) module 1"],
+                "projects": ["Model a MOSFET IV curve in Python and compare it with a real datasheet"],
+                "salary_india": "INR 3.0-5.0 LPA",
+            },
+            {
+                "title": "Wafer Fabrication Process Steps",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 3-5",
+                "objective": "Write a process flow from bare wafer to functional device, and name the failure mode of each step.",
+                "technical_skills": ["semiconductor fabrication", "wafer processing", "cleanroom processes", "cmos"],
+                "soft_skills": ["process discipline", "safety awareness", "documentation"],
+                "tools": ["Process flow templates", "Virtual fab simulators"],
+                "learning_resources": ["Silicon Run video series", "Cleanroom protocol primers"],
+                "certifications": ["Semiconductor 101 (SIA) module 2"],
+                "projects": ["Write a 4-mask NMOS process flow and list the failure modes and controls for each step"],
+                "salary_india": "INR 4.5-7.5 LPA",
+            },
+            {
+                "title": "Metrology, Yield and Defect Analysis",
+                "time_estimate": "2-3 months",
+                "timeline": "Month 6-7",
+                "objective": "Turn wafer data into a ranked list of causes instead of a chart nobody acts on.",
+                "technical_skills": ["yield analysis", "data analysis", "python", "statistics"],
+                "soft_skills": ["statistical honesty", "clear writing", "prioritisation"],
+                "tools": ["Python with pandas", "JMP or R", "Wafer map tooling"],
+                "learning_resources": ["Statistical process control basics", "Yield learning case studies"],
+                "certifications": ["Six Sigma yellow belt"],
+                "projects": ["Analyse a public wafer-map dataset and rank the top three defect signatures with evidence"],
+                "salary_india": "INR 5.5-9.0 LPA",
+            },
+            {
+                "title": "Package, Test and Reliability",
+                "time_estimate": "2 months",
+                "timeline": "Month 8-9",
+                "objective": "Understand what happens after the fab: assembly, qualification and the test programme that proves a part.",
+                "technical_skills": ["dft", "hardware debugging", "yield analysis"],
+                "soft_skills": ["reliability mindset", "test planning", "report writing"],
+                "tools": ["ATE basics", "Burn-in and ESD test references"],
+                "learning_resources": ["Packaging fundamentals", "JEDEC qualification standards overview"],
+                "certifications": ["JEDEC standards primer"],
+                "projects": ["Build a test plan for a packaged part including burn-in, ESD and temperature checks"],
+                "salary_india": "INR 6.0-10.0 LPA",
+            },
+            {
+                "title": "Fab Readiness Portfolio",
+                "time_estimate": "1-2 months",
+                "timeline": "Month 10-11",
+                "objective": "Present process, yield and test work as one story an interviewer can follow in ten minutes.",
+                "technical_skills": ["documentation", "data analysis", "python"],
+                "soft_skills": ["interview storytelling", "visual explanation", "focus"],
+                "tools": ["Markdown portfolio", "Git"],
+                "learning_resources": ["Semiconductor career path interviews", "Process integration case studies"],
+                "certifications": ["Semiconductor 101 (SIA) full certificate"],
+                "projects": ["Publish the process flow, yield analysis and test plan together as one portfolio"],
+                "salary_india": "INR 7.0-12.0 LPA",
+            },
+        ],
+        "target_template": {
+            "title": "Semiconductor Process Engineer",
+            "time_estimate": "1 month",
+            "timeline": "Final month",
+            "objective": "Present a process, yield or test problem the way a fab team would: data, cause, control, result.",
+            "technical_skills": ["semiconductor fabrication", "yield analysis", "statistics", "device physics"],
+            "soft_skills": ["statistical honesty", "prioritisation", "report writing"],
+            "tools": ["Python with pandas", "JMP or R", "Wafer map tooling"],
+            "learning_resources": ["Yield learning case studies", "Process integration interview notes"],
+            "certifications": ["Semiconductor 101 (SIA) certificate"],
+            "projects": ["One fab portfolio: process flow, yield analysis and test plan together"],
+            "salary_india": "INR 7.0-12.0 LPA",
+        },
+    },
+})
+
+
 FAMILY_KEYWORDS = [
+    # Electronics & Communication (added 2026-12-17). First, so VLSI, embedded and
+    # telecom roles reach their own blueprints before the generic groups match.
+    ("semiconductor_fab", ["semiconductor process", "semiconductor fabrication", "fabrication engineer", "wafer", "cleanroom", "process integration", "device physics", "yield engineer"]),
+    ("vlsi", ["vlsi", "physical design", "design verification", "verification engineer", "dft engineer", "scan insertion", "analog design", "mixed-signal", "asic design", "asic engineer", "asic verification", "fpga", "semiconductor"]),
+    ("embedded_hardware", ["embedded", "firmware", "rtos", "microcontroller", "pcb", "hardware engineer", "iot engineer", "iot developer", "automotive electronics", "automotive ecu", "ecu engineer", "robotics", "automation engineer", "power electronics", "mechatronics"]),
+    ("telecom", ["telecom", "rf engineer", "antenna", "signal processing", "dsp engineer", "satellite", "wireless", "network engineer", "optical network", "5g"]),
     # Added 2026-12-17. Ordered before the original groups so the new roles reach
     # their own blueprints; the original groups keep their exact order below.
     ("ai_ml", ["machine learning", "ai engineer", "ml engineer", "artificial intelligence", "deep learning", "data scientist"]),
@@ -1172,6 +1598,31 @@ FAMILY_KEYWORDS = [
     ("finance", ["finance", "financial", "accounts", "accounting", "fp&a"]),
 ]
 
+
+_DISPLAY_ACRONYMS = {
+    "vlsi": "VLSI",
+    "dft": "DFT",
+    "rf": "RF",
+    "dsp": "DSP",
+    "pcb": "PCB",
+    "iot": "IoT",
+    "ecu": "ECU",
+    "asic": "ASIC",
+    "ai": "AI",
+    "ml": "ML",
+    "api": "API",
+    "qa": "QA",
+    "ui": "UI",
+    "ux": "UX",
+    "sre": "SRE",
+    "ios": "iOS",
+}
+
+
+def _display_title(value: str) -> str:
+    """Title-case a role name without wrecking the acronyms in it."""
+    parts = re.split(r"([\s/&-]+)", (value or "").strip().title())
+    return "".join(_DISPLAY_ACRONYMS.get(part.strip().lower(), part) for part in parts)
 
 def _unique(items: list[str], limit: int | None = None) -> list[str]:
     seen: set[str] = set()
@@ -1377,7 +1828,7 @@ def _build_route_steps(
     salary_region: str,
 ) -> list[dict[str, Any]]:
     dynamic_skills = _unique(missing_skills[:6] + trending_skills[:4] + family_config["starter_skills"], limit=8)
-    source_steps = family_config["steps"] + [{"title": target_role.title(), **family_config["target_template"]}]
+    source_steps = family_config["steps"] + [{"title": _display_title(target_role), **family_config["target_template"]}]
 
     built_steps: list[dict[str, Any]] = []
     for index, step in enumerate(source_steps, start=1):
@@ -1449,22 +1900,22 @@ def generate_learning_roadmap(
     recommended_projects = _unique(
         [project for step in steps for project in step["projects"][:1]]
         + [
-            f"Publish a visible portfolio proof aligned to {target_role.title()} hiring expectations.",
+            f"Publish a visible portfolio proof aligned to {_display_title(target_role)} hiring expectations.",
             "Create a one-page transition story showing skills gained, projects shipped, and impact evidence.",
         ],
         limit=6,
     )
 
     readiness_summary = (
-        f"You are currently around {round(current_score)}/100 for {target_role.title()}-style opportunities. "
+        f"You are currently around {round(current_score)}/100 for {_display_title(target_role)}-style opportunities. "
         f"If you complete the stepping-stone roles, projects, and the 90-day skill sprint, you can realistically move toward "
         f"{round(projected_score)}/100 readiness."
     )
 
     return {
-        "target_role": target_role.title(),
+        "target_role": _display_title(target_role),
         "summary": (
-            f"This career path connects your current profile to {target_role.title()} through realistic stepping-stone roles, "
+            f"This career path connects your current profile to {_display_title(target_role)} through realistic stepping-stone roles, "
             f"clear skill checkpoints, and a supporting 30/60/90-day learning sprint."
         ),
         "current_profile": {

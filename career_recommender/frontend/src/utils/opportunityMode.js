@@ -68,7 +68,23 @@ const STANDARD_ROLES = [
   "Mobile App Developer",
   "Data Engineer",
   "Cloud Engineer",
-  "Systems Engineer"
+  "Systems Engineer",
+  "VLSI Design Engineer",
+  "Physical Design Engineer",
+  "Design Verification Engineer",
+  "VLSI Test / DFT Engineer",
+  "Analog / Mixed-Signal Design Engineer",
+  "Embedded Systems Engineer",
+  "IoT Engineer",
+  "Hardware / PCB Design Engineer",
+  "Automotive Electronics / ECU Engineer",
+  "Robotics & Automation Engineer",
+  "RF / Antenna Design Engineer",
+  "Signal Processing (DSP) Engineer",
+  "Telecom / Network Engineer",
+  "Satellite & Space Communication Engineer",
+  "Power Electronics Engineer",
+  "Semiconductor Process / Fabrication Engineer"
 ];
 
 const ALIAS_MAP = {
