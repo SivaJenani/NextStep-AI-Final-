@@ -44,7 +44,8 @@ export default function LoginPage() {
       {location.state?.reason === "upload" && (
         <p className="mt-3 text-sm font-semibold text-emerald-700">Log in or create an account to upload your resume.</p>
       )}
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+      <GoogleSignInButton afterLogin={afterLogin} onMessage={setMessage} dividerPosition="below" />
+      <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="field-label">Email</label>
           <input type="email" className="field-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
@@ -73,7 +74,6 @@ export default function LoginPage() {
         </div>
         {message && <p className="text-sm font-semibold text-rose-600">{message}</p>}
         <button type="submit" className="primary-button">Sign in</button>
-        <GoogleSignInButton afterLogin={afterLogin} onMessage={setMessage} />
         <p className="text-sm">
           <Link to="/forgot-password" className="font-semibold text-tide underline underline-offset-4">Forgot password?</Link>
         </p>

@@ -37,7 +37,7 @@ function loadGoogleScript() {
   return scriptPromise;
 }
 
-export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessage }) {
+export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessage, dividerPosition = "above" }) {
   const navigate = useNavigate();
   const { login } = useAuth();
   const holder = useRef(null);
@@ -104,16 +104,21 @@ export default function GoogleSignInButton({ afterLogin = "/dashboard", onMessag
 
   if (!CLIENT_ID) return null;
 
+  const divider = (
+    <div className="flex items-center gap-3" aria-hidden="true">
+      <span className="h-px flex-1 bg-slate-200" />
+      <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">or</span>
+      <span className="h-px flex-1 bg-slate-200" />
+    </div>
+  );
+
   return (
     <div className="mt-6">
-      <div className="flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 bg-slate-200" />
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">or</span>
-        <span className="h-px flex-1 bg-slate-200" />
-      </div>
-      <div className={`mt-4 flex justify-center ${busy ? "pointer-events-none opacity-60" : ""}`} ref={holder} />
+      {dividerPosition === "above" && <div className="mb-4">{divider}</div>}
+      <div className={`flex justify-center ${busy ? "pointer-events-none opacity-60" : ""}`} ref={holder} />
       {busy && <p className="mt-3 text-center text-sm font-semibold text-slate-500">Signing you in with Google...</p>}
       {!busy && !ready && <p className="mt-3 text-center text-sm text-slate-400">Loading Google sign-in...</p>}
+      {dividerPosition === "below" && <div className="mt-6">{divider}</div>}
     </div>
   );
 }
