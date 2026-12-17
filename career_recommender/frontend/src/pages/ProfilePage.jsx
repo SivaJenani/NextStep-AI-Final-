@@ -281,6 +281,15 @@ function ComboBox({ value, onChange, options, placeholder, className = "", input
   );
 }
 
+// The backend parses these as numbers, so a field the form has no value for
+// must be left out of the payload instead of being sent as an empty string.
+const profilePayload = (form) => {
+  const payload = { ...form };
+  if (payload.years_of_experience === "") delete payload.years_of_experience;
+  if (payload.age === "") delete payload.age;
+  return payload;
+};
+
 export default function ProfilePage() {
   const { user, setUser } = useAuth() || {};
   const [form, setForm] = useState(emptyForm);
@@ -431,7 +440,7 @@ export default function ProfilePage() {
       }
       const { data: updatedUser } = await client.patch("/auth/profile", { full_name: trimmedName });
       setUser?.(updatedUser);
-      await client.post("/profile/create", updatedForm);
+      await client.post("/profile/create", profilePayload(updatedForm));
       toast.success("Profile saved successfully.", {
         position: "top-center",
         duration: 2500,
@@ -470,7 +479,7 @@ export default function ProfilePage() {
         ...form,
         desired_role: correctRoleSpelling(form.desired_role),
       };
-      await client.post("/profile/create", updatedForm);
+      await client.post("/profile/create", profilePayload(updatedForm));
       setForm(updatedForm);
       const endpoint = updatedForm.mode === "internship" ? "/recommend/internships" : "/recommend/jobs";
       const { data } = await client.get(endpoint, {
