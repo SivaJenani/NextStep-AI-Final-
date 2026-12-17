@@ -39,7 +39,7 @@ REQUEST_TIMEOUT_SECONDS = 8.0
 _STOP_WORDS = {
     "and", "the", "of", "for", "with", "senior", "junior", "lead", "principal",
     "staff", "associate", "assistant", "trainee", "intern", "internship",
-    "sr", "jr", "role", "jobs", "job",
+    "sr", "jr", "role", "jobs", "job", "site",
 }
 
 # Words that appear in too many titles to prove a match on their own.
@@ -57,10 +57,12 @@ _cache: dict[str, object] = {"fetched_at": 0.0, "jobs": []}
 _lock = asyncio.Lock()
 
 
-def role_tokens(role: str) -> list[str]:
+def role_tokens(role: str, keep_generic: bool = False) -> list[str]:
     """The words in a role that actually identify the work."""
     words = re.split(r"[^a-z0-9+#]+", (role or "").lower())
     tokens = [word for word in words if word and word not in _STOP_WORDS and len(word) > 1]
+    if not keep_generic:
+        tokens = [word for word in tokens if word not in _GENERIC_TOKENS]
     return list(dict.fromkeys(tokens))
 
 
@@ -145,6 +147,10 @@ async def all_openings(force: bool = False) -> tuple[list[dict], datetime]:
 
 def match_jobs(role: str, jobs: list[dict], limit: int = 12) -> list[dict]:
     tokens = role_tokens(role)
+    # Roles built only from broad words (Cloud Security Engineer) need both words.
+    fallback = not tokens
+    if fallback:
+        tokens = role_tokens(role, keep_generic=True)
     if not tokens:
         return []
 
@@ -154,9 +160,8 @@ def match_jobs(role: str, jobs: list[dict], limit: int = 12) -> list[dict]:
         hits = [token for token in tokens if re.search(rf"\b{re.escape(token)}\b", title)]
         if not hits:
             continue
-        # A generic word on its own is not evidence: "product design" is not a VLSI job.
-        specific_hits = [token for token in hits if token not in _GENERIC_TOKENS]
-        if not specific_hits and len(hits) < 2:
+        # A broad word on its own is not evidence: "product design" is not a VLSI job.
+        if fallback and len(hits) < 2:
             continue
         scored.append((len(hits), len(tokens) - len(hits), job))
 
