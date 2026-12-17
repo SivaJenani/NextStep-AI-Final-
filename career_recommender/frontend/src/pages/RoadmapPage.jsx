@@ -4,6 +4,7 @@ import client, { getApiErrorMessage } from "../api/client";
 import RoadmapTimeline from "../components/RoadmapTimeline";
 import ScrollToTopButton from "../components/ScrollToTopButton";
 import { correctRoleSpelling } from "../utils/opportunityMode";
+import CareerContentPanel from "../components/CareerContentPanel";
 
 const API_BASE_URL = (client.defaults.baseURL || "http://127.0.0.1:8000").replace(/\/$/, "");
 function buildAbsoluteMediaUrl(path) {
@@ -2851,6 +2852,13 @@ return (
             tone="slate"
           />
         </section>
+      )}
+
+      {roadmap && (
+        <CareerContentPanel
+          role={roadmap.target_role || targetRole}
+          domain={(roadmap.current_profile?.label || "").split(" in ").slice(1).join(" in ")}
+        />
       )}
 
       {roadmap && (

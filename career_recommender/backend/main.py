@@ -25,6 +25,7 @@ from env_config import load_backend_env
 load_backend_env()
 
 import career_content
+import live_jobs
 import models
 import schemas
 from auth import (
@@ -1604,6 +1605,16 @@ async def skill_dashboard(
 # ---------------------------------------------------------------------
 # Roadmap
 # ---------------------------------------------------------------------
+@app.get("/jobs/live")
+async def live_openings(
+    role: str = Query(..., min_length=2, max_length=120),
+    limit: int = Query(12, ge=1, le=30),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Openings that match the role, straight from the companies' own job boards."""
+    return await live_jobs.openings_for_role(role, limit=limit)
+
+
 @app.get("/career/learning")
 def career_learning(
     role: str = Query(..., min_length=2, max_length=120),
