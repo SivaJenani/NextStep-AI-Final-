@@ -205,7 +205,7 @@ function CustomSelect({ value, onChange, options, placeholder, className = "", i
   );
 }
 
-function ComboBox({ value, onChange, options, placeholder, className = "", inputClassName = "" }) {
+function ComboBox({ value, onChange, options, placeholder, className = "", inputClassName = "", invalid = false }) {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState(value || "");
   const dropdownRef = useRef(null);
@@ -231,7 +231,7 @@ function ComboBox({ value, onChange, options, placeholder, className = "", input
     <div className={`relative ${className}`} ref={dropdownRef}>
       <div className="relative">
         <input
-          className={`field-input pr-12 text-sm ${inputClassName}`}
+          className={`field-input pr-12 text-sm ${inputClassName}${invalid ? " border-rose-400 ring-2 ring-rose-300/70 focus:border-rose-400 focus:shadow-none" : ""}`}
           value={inputValue}
           onChange={(e) => {
             setInputValue(e.target.value);
@@ -358,9 +358,21 @@ export default function ProfilePage() {
         delete next.mode;
         changed = true;
       }
+      if (next.domain && form.domain?.trim()) {
+        delete next.domain;
+        changed = true;
+      }
+      if (next.location && form.location?.trim()) {
+        delete next.location;
+        changed = true;
+      }
+      if (next.skills && splitSkills(form.skills).length) {
+        delete next.skills;
+        changed = true;
+      }
       return changed ? next : current;
     });
-  }, [fullName, form.experience_level, form.mode]);
+  }, [fullName, form.domain, form.location, form.skills, form.experience_level, form.mode]);
 
 
   useEffect(() => () => window.clearTimeout(savedNoticeTimer.current), []);
@@ -403,8 +415,11 @@ export default function ProfilePage() {
     // of being reported as a bare error at the top of the page.
     const missing = [];
     if (!fullName.trim()) missing.push({ name: "full_name", label: "Full name" });
+    if (!form.domain?.trim()) missing.push({ name: "domain", label: "Domain" });
+    if (!form.location?.trim()) missing.push({ name: "location", label: "Location" });
     if (!form.experience_level) missing.push({ name: "experience_level", label: "Experience level" });
     if (!form.mode) missing.push({ name: "mode", label: "Mode" });
+    if (!splitSkills(form.skills).length) missing.push({ name: "skills", label: "Skills" });
 
     if (missing.length) {
       const [first, ...rest] = missing;
@@ -663,8 +678,13 @@ export default function ProfilePage() {
               />
             </Field>
 
-            <Field label="Domain">
+            <Field
+              label="Domain"
+              fieldRef={(element) => { fieldRefs.current.domain = element; }}
+              error={fieldErrors.domain}
+            >
               <CustomSelect
+                invalid={Boolean(fieldErrors.domain)}
                 value={form.domain}
                 onChange={(val) => setForm({ ...form, domain: val })}
                 placeholder="Select a domain"
@@ -688,8 +708,13 @@ export default function ProfilePage() {
               />
             </Field>
 
-            <Field label="Location">
+            <Field
+              label="Location"
+              fieldRef={(element) => { fieldRefs.current.location = element; }}
+              error={fieldErrors.location}
+            >
               <ComboBox
+                invalid={Boolean(fieldErrors.location)}
                 value={form.location}
                 onChange={(value) => setForm((current) => ({ ...current, location: value }))}
                 options={[
@@ -778,13 +803,20 @@ export default function ProfilePage() {
               />
             </Field>
 
-            <Field label="Skills" className="lg:col-span-2">
+            <Field
+              label="Skills"
+              className="lg:col-span-2"
+              fieldRef={(element) => { fieldRefs.current.skills = element; }}
+            >
               <textarea
-                className="field-input min-h-32 text-sm placeholder:text-sm"
+                className={`field-input min-h-32 text-sm placeholder:text-sm${fieldErrors.skills ? " border-rose-400 ring-2 ring-rose-300/70 focus:border-rose-400 focus:shadow-none" : ""}`}
                 placeholder="Type a skill and press Enter, or separate skills with commas"
                 value={form.skills}
                 onChange={(e) => setForm({ ...form, skills: e.target.value })}
               />
+              {fieldErrors.skills && (
+                <p className="mt-1.5 text-sm font-semibold text-rose-600">{fieldErrors.skills}</p>
+              )}
               {availableSkillSuggestions.length ? (
                 <div className="mt-3">
                   <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Suggested skills</p>
