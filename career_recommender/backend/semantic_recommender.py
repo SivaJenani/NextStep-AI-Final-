@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import time
 from typing import Optional
 
@@ -66,26 +67,51 @@ class SemanticRecommender:
     """Lightweight wrapper around SentenceTransformer + FAISS."""
 
     def __init__(self, model_name: str = "all-MiniLM-L6-v2") -> None:
-        logger.info("Loading embedder: %s", model_name)
-
-        allow_download = os.getenv("SEMANTIC_MODEL_ALLOW_DOWNLOAD", "false").lower() == "true"
-
+        # The model is loaded on first use, never at import. Import time is boot
+        # time on a small instance, and a model fetch that cannot reach
+        # huggingface.co used to hold the process there for minutes while every
+        # request hung. Booting must not depend on a third-party site.
+        self._model_name = model_name
+        self._allow_download = os.getenv("SEMANTIC_MODEL_ALLOW_DOWNLOAD", "false").lower() == "true"
+        self._load_attempted = False
+        self._load_lock = threading.Lock()
         self.embedder: SentenceTransformer | None = None
         self._index = None
         self._metadata: list[dict] = []
         self._dim = 0
 
-        try:
-            self.embedder = SentenceTransformer(
-                model_name,
-                local_files_only=not allow_download,
-            )
-            self._dim = self.embedder.get_sentence_embedding_dimension()
-        except Exception:
-            logger.exception(
-                "Unable to load semantic model '%s'. Semantic recommendations will be disabled.",
-                model_name,
-            )
+    def _ensure_embedder(self) -> bool:
+        """Load the embedder once, on first use. False means it is unavailable."""
+
+        if self.embedder is not None:
+            return True
+        if self._load_attempted:
+            return False
+        with self._load_lock:
+            if self._load_attempted:
+                return self.embedder is not None
+            self._load_attempted = True
+            if not self._allow_download:
+                # Look only in the local cache: with no download allowed there is
+                # nothing to gain from reaching the network, and a lot to lose.
+                os.environ.setdefault("HF_HUB_OFFLINE", "1")
+                os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+            logger.info("Loading embedder: %s", self._model_name)
+            try:
+                self.embedder = SentenceTransformer(
+                    self._model_name,
+                    local_files_only=not self._allow_download,
+                )
+                self._dim = self.embedder.get_sentence_embedding_dimension()
+                return True
+            except Exception:
+                logger.warning(
+                    "Semantic model '%s' is unavailable; semantic recommendations are disabled "
+                    "and matching falls back to the keyword scorer.",
+                    self._model_name,
+                )
+                self.embedder = None
+                return False
 
     # ------------------------------------------------------------------
     # Indexing
@@ -94,7 +120,7 @@ class SemanticRecommender:
     def fit(self, jobs: list[dict]) -> None:
         """Build or rebuild the FAISS index from a list of job dicts."""
 
-        if self.embedder is None:
+        if not self._ensure_embedder():
             logger.warning("Semantic model unavailable; skipping index build.")
             self._index = None
             self._metadata = []
@@ -163,7 +189,7 @@ class SemanticRecommender:
         match_score, missing_skills, freshness_score, source.
         """
 
-        if self.embedder is None or self._index is None or not self._metadata:
+        if not self._ensure_embedder() or self._index is None or not self._metadata:
             logger.info("Index empty; returning no results.")
             return []
 

@@ -415,3 +415,19 @@ def test_live_route_is_not_shadowed_by_the_job_id_route():
     paths = [getattr(route, "path", "") for route in main.app.routes]
     assert "/jobs/live" in paths and "/jobs/{job_id}" in paths
     assert paths.index("/jobs/live") < paths.index("/jobs/{job_id}")
+
+
+def test_semantic_model_is_not_loaded_at_construction(monkeypatch):
+    """Booting must not depend on huggingface.co.
+
+    The embedding model used to be fetched in SemanticRecommender.__init__, which
+    runs at import. When huggingface.co was unreachable the process sat there for
+    minutes and the service never came up, so every page hung on its skeleton.
+    Construction now touches no network at all; the first semantic call loads it.
+    """
+    import semantic_recommender
+
+    monkeypatch.setenv("SEMANTIC_MODEL_ALLOW_DOWNLOAD", "false")
+    rec = semantic_recommender.SemanticRecommender()
+    assert rec.embedder is None
+    assert rec._load_attempted is False

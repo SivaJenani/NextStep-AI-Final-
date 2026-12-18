@@ -303,6 +303,9 @@ export default function ProfilePage() {
   const [alertEmail, setAlertEmail] = useState(user?.email || "");
   const [frequency, setFrequency] = useState("daily");
   const [loading, setLoading] = useState(true);
+  const [slowLoad, setSlowLoad] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [matchPreview, setMatchPreview] = useState(null);
@@ -313,10 +316,20 @@ export default function ProfilePage() {
   const fieldRefs = useRef({});
 
   useEffect(() => {
+    let slowTimer = null;
+    let timeoutTimer = null;
+    const controller = new AbortController();
+
     const loadProfile = async () => {
       setLoading(true);
+      setLoadError("");
+      setSlowLoad(false);
+      // A free backend can take a minute to wake, but the page must never spin
+      // on a skeleton forever: say we are waiting, then fail with a retry.
+      slowTimer = window.setTimeout(() => setSlowLoad(true), 5000);
+      timeoutTimer = window.setTimeout(() => controller.abort(), 45000);
       try {
-        const { data } = await client.get("/profile/view");
+        const { data } = await client.get("/profile/view", { signal: controller.signal });
         setForm({
           skills: (data.skills || []).join(", "),
           domain: data.domain || "",
@@ -333,15 +346,28 @@ export default function ProfilePage() {
           desired_role: data.desired_role || "",
         });
       } catch (error) {
-        if (error.response?.status !== 404) {
+        if (error.response?.status === 404) {
+          // No saved profile yet: the empty form is the right answer.
+        } else if (error.code === "ERR_CANCELED" || error.name === "CanceledError") {
+          setLoadError("The server did not answer within 45 seconds. It may still be waking up.");
+        } else {
+          setLoadError("We could not load your profile. Check your connection and try again.");
           toast.error("Unable to load profile.");
         }
       } finally {
+        window.clearTimeout(slowTimer);
+        window.clearTimeout(timeoutTimer);
+        setSlowLoad(false);
         setLoading(false);
       }
     };
     loadProfile();
-  }, []);
+    return () => {
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(timeoutTimer);
+      controller.abort();
+    };
+  }, [loadAttempt]);
 
   useEffect(() => {
     setProfilePhoto(localStorage.getItem(storageKey(user, "photo")) || "");
@@ -385,7 +411,43 @@ export default function ProfilePage() {
   }, [form.domain, form.desired_role]);
 
   if (loading) {
-    return <ProfileSkeleton />;
+    return (
+      <div className="relative">
+        {slowLoad && (
+          <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+            <p className="rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 shadow-sm">
+              Waking the server - this can take up to a minute on the free plan.
+            </p>
+          </div>
+        )}
+        <ProfileSkeleton />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto mt-10 max-w-xl rounded-2xl border border-orange-200 bg-orange-50/70 p-6 text-center">
+        <h2 className="text-lg font-semibold text-slate-900">Your profile did not load</h2>
+        <p className="mt-2 text-sm text-slate-600">{loadError}</p>
+        <div className="mt-4 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setLoadAttempt((count) => count + 1)}
+            className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-orange-600"
+          >
+            Try again
+          </button>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Reload the page
+          </button>
+        </div>
+      </div>
+    );
   }
 
   const addSuggestedSkill = (skill) => {
