@@ -27,6 +27,7 @@ load_backend_env()
 import career_content
 import career_links
 import catalog_store
+import course_sources
 import live_jobs
 import models
 import schemas
@@ -3035,6 +3036,48 @@ async def admin_learning_health_check(payload: AdminRequest, db: Session = Depen
         summary[result] += 1
         catalog_store.record_link_status(db, item["id"], result)
     return {"checked": len(items), **summary}
+
+
+class CourseImport(BaseModel):
+    admin_password: str
+    items: list[dict] = []
+
+
+@app.post("/admin/courses/import")
+def admin_courses_import(payload: CourseImport, db: Session = Depends(get_db)):
+    """Merge feed rows into the catalogue, de-duplicated by url."""
+    _require_admin(payload.admin_password)
+    rows = [row for row in payload.items if row.get("url") and row.get("name") and row.get("family")]
+    return catalog_store.import_courses(db, rows)
+
+
+@app.post("/admin/courses/sync")
+async def admin_courses_sync(payload: AdminRequest, db: Session = Depends(get_db)):
+    """Pull the two small feeds straight from the backend.
+
+    Microsoft's catalogue is a 14 MB download, too big for a 512 MB instance to
+    parse safely, so it is fetched by the scheduled GitHub job instead.
+    """
+    _require_admin(payload.admin_password)
+    rows: list[dict] = []
+    notes: dict[str, int] = {}
+    async with httpx.AsyncClient(timeout=45.0, follow_redirects=True, headers={"User-Agent": "NextStepCourseSync/1.0"}) as client:
+        try:
+            response = await client.get(course_sources.FRU_COURSES_URL)
+            fru = course_sources.normalize_fru(response.json())
+            rows.extend(fru)
+            notes["fru"] = len(fru)
+        except Exception:
+            notes["fru"] = 0
+        try:
+            response = await client.get(course_sources.FREECODEcamp_URL)
+            fcc = course_sources.normalize_freecodecamp(response.json())
+            rows.extend(fcc)
+            notes["freecodecamp"] = len(fcc)
+        except Exception:
+            notes["freecodecamp"] = 0
+    result = catalog_store.import_courses(db, rows)
+    return {**result, "sources": notes}
 
 
 @app.post("/admin/boards/list")

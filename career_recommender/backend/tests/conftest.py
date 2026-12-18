@@ -52,3 +52,34 @@ for _name in (
     _module.WhisperModel = _Stub
     _module.__getattr__ = lambda attr, _s=_Stub: _s
     sys.modules.setdefault(_name, _module)
+
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+import models
+
+
+@pytest.fixture()
+def session():
+    """A throwaway SQLite database with every table created."""
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, future=True)
+    models.Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine, autoflush=False, future=True)
+    db = factory()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@pytest.fixture()
+def client():
+    """The real app, against the test database."""
+    from fastapi.testclient import TestClient
+
+    import main
+
+    with TestClient(main.app) as test_client:
+        yield test_client

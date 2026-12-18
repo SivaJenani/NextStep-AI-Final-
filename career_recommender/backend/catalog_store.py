@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+import course_sources
 import models
 
 # (company, platform, token, country)
@@ -168,6 +169,8 @@ def _item_row(item: models.LearningItem) -> dict:
         "name": item.name,
         "provider": item.provider,
         "url": item.url,
+        "source": item.source,
+        "free": bool(item.free),
         "sort_order": item.sort_order or 0,
         "enabled": bool(item.enabled),
         "last_status": item.last_status,
@@ -201,6 +204,8 @@ def create_learning(session, **fields) -> dict:
         name=fields["name"],
         provider=fields.get("provider") or "",
         url=fields["url"],
+        source=fields.get("source") or "curated",
+        free=True if fields.get("free") is None else bool(fields.get("free")),
         sort_order=int(fields.get("sort_order") or 0),
         enabled=bool(fields.get("enabled", True)),
     )
@@ -214,13 +219,15 @@ def update_learning(session, item_id: int, **fields) -> dict | None:
     item = session.query(models.LearningItem).filter(models.LearningItem.id == item_id).first()
     if not item:
         return None
-    for name in ("family", "kind", "name", "provider", "url"):
+    for name in ("family", "kind", "name", "provider", "url", "source"):
         if fields.get(name) is not None:
             setattr(item, name, fields[name])
     if fields.get("sort_order") is not None:
         item.sort_order = int(fields["sort_order"])
     if fields.get("enabled") is not None:
         item.enabled = bool(fields["enabled"])
+    if fields.get("free") is not None:
+        item.free = bool(fields["free"])
     # an edited url has not been checked yet
     if fields.get("url"):
         item.last_status = None
@@ -309,3 +316,38 @@ def load_learning_without_session(family: str) -> list[dict] | None:
             session.close()
     except Exception:
         return None
+
+
+def import_courses(session, rows: list[dict]) -> dict:
+    """Add feed rows we do not already have, de-duplicated by url.
+
+    The panel always reads the table, so a source that is down simply adds
+    nothing: the stored catalogue keeps serving.
+    """
+    existing = {_norm(row["url"]) for row in list_learning(session)}
+    kept = course_sources.dedupe(rows, existing)
+    for row in kept:
+        session.add(
+            models.LearningItem(
+                family=row["family"],
+                kind=row.get("kind") or "course",
+                name=row["name"][:200],
+                provider=(row.get("provider") or "")[:120],
+                url=row["url"][:500],
+                source=(row.get("source") or "")[:120],
+                free=bool(row.get("free", True)),
+                sort_order=900,
+                enabled=True,
+            )
+        )
+    if kept:
+        session.commit()
+    return {"received": len(rows), "added": len(kept), "skipped": len(rows) - len(kept)}
+
+
+def _norm(url: str) -> str:
+    return (url or "").strip().rstrip("/").lower()
+
+
+def urls_in_use(session) -> set[str]:
+    return {row["url"] for row in list_learning(session)}

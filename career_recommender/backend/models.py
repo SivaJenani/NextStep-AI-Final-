@@ -353,6 +353,8 @@ class LearningItem(Base):
     name = Column(String(200), nullable=False)
     provider = Column(String(120), nullable=True)
     url = Column(String(500), nullable=False)
+    source = Column(String(120), nullable=True)  # curated | Microsoft Learn Catalog API | ...
+    free = Column(Boolean, default=True, nullable=False)
     sort_order = Column(Integer, default=0, nullable=False)
     enabled = Column(Boolean, default=True, nullable=False)
     last_status = Column(String(20), nullable=True)  # ok | blocked | dead | error

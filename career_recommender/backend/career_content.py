@@ -26,6 +26,10 @@ import roadmap_generator as rg
 
 CATALOG_PATH = Path(__file__).resolve().parent / "data" / "learning_catalog.json"
 
+# The panel shows a readable list, not the whole feed.
+MAX_COURSES = 12
+MAX_CERTIFICATES = 6
+
 
 def _load_catalog() -> dict:
     try:
@@ -69,6 +73,8 @@ def _from_rows(rows: list[dict], kind: str) -> list[dict]:
                 "provider": row.get("provider") or "",
                 "issuer": row.get("provider") or "",
                 "url": row.get("url") or "",
+                "source": row.get("source") or "",
+                "free": bool(row.get("free", True)),
             }
         )
     return out
@@ -93,6 +99,8 @@ def get_role_learning(role: str, domain: str = "", items: list[dict] | None = No
         certificates = _unique(CERTIFICATES, config.get("certificates", []))
         for entry in courses:
             entry.setdefault("issuer", entry.get("provider", ""))
+            entry.setdefault("source", "curated")
+            entry.setdefault("free", True)
         for entry in certificates:
             entry.setdefault("provider", entry.get("issuer", ""))
 
@@ -102,8 +110,8 @@ def get_role_learning(role: str, domain: str = "", items: list[dict] | None = No
         "role": clean_role,
         "family": family,
         "skills": skills,
-        "courses": courses,
-        "certificates": certificates,
+        "courses": courses[:MAX_COURSES],
+        "certificates": certificates[:MAX_CERTIFICATES],
     }
 
 
@@ -131,6 +139,8 @@ def seed_rows() -> list[dict]:
                         "name": entry.get("name", ""),
                         "provider": entry.get("provider") or entry.get("issuer", ""),
                         "url": entry.get("url", ""),
+                        "source": "curated",
+                        "free": True,
                         "sort_order": order,
                         "enabled": True,
                     }

@@ -92,6 +92,19 @@ export default function AdminLearningPage() {
     await load();
   };
 
+  const syncFeeds = async () => {
+    setStatus("loading");
+    setMessage("Pulling the free course feeds (Microsoft Learn, fru.dev, freeCodeCamp).");
+    try {
+      const response = await client.post("/admin/courses/sync", { admin_password: password });
+      setMessage(`Feeds: ${JSON.stringify(response.data.sources || {})} - added ${response.data.added}, skipped ${response.data.skipped} already known.`);
+      await load();
+    } catch (error) {
+      setStatus("error");
+      setMessage(getApiErrorMessage(error, "The course feeds could not be read."));
+    }
+  };
+
   const runHealthCheck = async () => {
     setStatus("loading");
     setMessage("Checking every link. This takes a minute.");
@@ -144,6 +157,13 @@ export default function AdminLearningPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
           >
             <RefreshCw className="h-4 w-4" /> Load
+          </button>
+          <button
+            type="button"
+            onClick={syncFeeds}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+          >
+            Sync course feeds
           </button>
           <button
             type="button"
@@ -213,6 +233,7 @@ export default function AdminLearningPage() {
                 <th className="py-2">Kind</th>
                 <th className="py-2">Name</th>
                 <th className="py-2">Provider</th>
+                <th className="py-2">Source</th>
                 <th className="py-2">Link</th>
                 <th className="py-2">Status</th>
                 <th className="py-2" />
@@ -225,6 +246,7 @@ export default function AdminLearningPage() {
                   <td className="py-2 pr-3 text-slate-600">{item.kind}</td>
                   <td className="py-2 pr-3 font-medium text-slate-900">{item.name}</td>
                   <td className="py-2 pr-3 text-slate-600">{item.provider}</td>
+                  <td className="py-2 pr-3 text-slate-500">{item.source || "curated"}</td>
                   <td className="py-2 pr-3">
                     <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-slate-700 underline">
                       open <ExternalLink className="h-3 w-3" />

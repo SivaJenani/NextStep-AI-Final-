@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from "react";
 import client, { getApiErrorMessage } from "../api/client";
 
+function sourceLabel(source) {
+  if (!source || source === "curated") return "";
+  if (source.startsWith("Microsoft")) return "Microsoft Learn";
+  if (source.startsWith("training.fru.dev")) return "fru.dev";
+  if (source.startsWith("freeCodeCamp")) return "freeCodeCamp";
+  return source;
+}
+
+function courseMeta(course) {
+  const via = sourceLabel(course.source);
+  if (!via) return course.provider;
+  if (!course.provider || course.provider.toLowerCase() === via.toLowerCase()) return via;
+  return `${course.provider} · via ${via}`;
+}
+
 function formatAsOf(iso) {
   if (!iso) return "";
   const date = new Date(iso);
@@ -90,7 +105,7 @@ export default function CareerContentPanel({ role, domain }) {
         {courses.length ? (
           <ul className="mt-4 space-y-2">
             {courses.map((course) => (
-              <LinkRow key={`course-${course.url}`} href={course.url} title={course.name} meta={course.provider} tag="Free" />
+              <LinkRow key={`course-${course.url}`} href={course.url} title={course.name} meta={courseMeta(course)} tag="Free" />
             ))}
           </ul>
         ) : (
