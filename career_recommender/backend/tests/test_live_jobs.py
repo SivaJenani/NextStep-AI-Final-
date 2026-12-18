@@ -400,3 +400,18 @@ def test_the_source_list_covers_hardware_and_manufacturing_not_only_software():
     assert ("smartrecruiters", "BoschGroup", "in") in tokens
     assert ("smartrecruiters", "Continental", "in") in tokens
     assert live_jobs.SMARTRECRUITERS_COUNTRY == "in"
+
+
+def test_live_route_is_not_shadowed_by_the_job_id_route():
+    """GET /jobs/live must reach the openings endpoint, not /jobs/{job_id}.
+
+    FastAPI matches routes in declaration order, so a literal path declared
+    after the dynamic one is captured by it: /jobs/live went to /jobs/{job_id}
+    and came back 422 ("unable to parse string as an integer"), which emptied
+    the openings panel on the roadmap page.
+    """
+    import main
+
+    paths = [getattr(route, "path", "") for route in main.app.routes]
+    assert "/jobs/live" in paths and "/jobs/{job_id}" in paths
+    assert paths.index("/jobs/live") < paths.index("/jobs/{job_id}")

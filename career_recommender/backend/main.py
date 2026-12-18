@@ -266,6 +266,16 @@ def generate_pdf(request: schemas.GeneratePDFRequest, user: models.User = Depend
         "Content-Disposition": f"attachment; filename=\"{request.title}.pdf\""
     })
 
+@app.get("/jobs/live")
+async def live_openings(
+    role: str = Query(..., min_length=2, max_length=120),
+    limit: int = Query(12, ge=1, le=30),
+    current_user: models.User = Depends(get_current_user),
+):
+    """Openings that match the role, straight from the companies' own job boards."""
+    return await live_jobs.openings_for_role(role, limit=limit)
+
+
 @app.get("/jobs/{job_id}", response_model=schemas.JobOut)
 def get_job(job_id: int, db: Session = Depends(get_db)):
     return serialize_hybrid_job(get_job_or_404(db, job_id))
@@ -1628,16 +1638,6 @@ async def skill_dashboard(
 # ---------------------------------------------------------------------
 # Roadmap
 # ---------------------------------------------------------------------
-@app.get("/jobs/live")
-async def live_openings(
-    role: str = Query(..., min_length=2, max_length=120),
-    limit: int = Query(12, ge=1, le=30),
-    current_user: models.User = Depends(get_current_user),
-):
-    """Openings that match the role, straight from the companies' own job boards."""
-    return await live_jobs.openings_for_role(role, limit=limit)
-
-
 @app.get("/career/learning")
 def career_learning(
     role: str = Query(..., min_length=2, max_length=120),
