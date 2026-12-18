@@ -13,7 +13,7 @@ function formatAsOf(iso) {
   });
 }
 
-function LinkRow({ href, title, meta, tag }) {
+function LinkRow({ href, title, meta, tag, note }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <div className="min-w-0">
@@ -26,6 +26,7 @@ function LinkRow({ href, title, meta, tag }) {
           {title}
         </a>
         {meta ? <p className="mt-1 text-xs text-slate-500">{meta}</p> : null}
+        {note ? <p className="mt-1 text-[11px] font-medium text-emerald-700">Matched on {note}</p> : null}
       </div>
       {tag ? <span className="muted-chip bg-slate-100 text-slate-700">{tag}</span> : null}
     </li>
@@ -73,6 +74,11 @@ export default function CareerContentPanel({ role, domain }) {
   const certificates = content?.certificates || [];
   const jobs = openings?.jobs || [];
   const asOf = formatAsOf(openings?.as_of);
+  const engine = openings?.engine || "smart";
+  const engineNote =
+    engine === "smart+semantic"
+      ? "Ranked by smart matching (title, department, company) plus semantic similarity."
+      : "Ranked by smart matching on title, department and company, with synonyms and typo tolerance.";
 
   return (
     <section className="grid gap-6 lg:grid-cols-2 print:block">
@@ -107,6 +113,7 @@ export default function CareerContentPanel({ role, domain }) {
         <p className="mt-1 text-xs text-slate-500">
           {asOf ? `As of ${asOf}, from the companies' own job boards.` : "Pulled from the companies' own job boards."}
         </p>
+        <p className="mt-1 text-[11px] text-slate-400">{engineNote}</p>
         {jobs.length ? (
           <ul className="mt-4 space-y-2">
             {jobs.map((job) => (
@@ -115,6 +122,7 @@ export default function CareerContentPanel({ role, domain }) {
                 href={job.url}
                 title={job.title}
                 meta={`${job.company} · ${job.location || "India"}`}
+                note={job.matched_on?.length ? job.matched_on.join(", ") : ""}
                 tag="Apply"
               />
             ))}

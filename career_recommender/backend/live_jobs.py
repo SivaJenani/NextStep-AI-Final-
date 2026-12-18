@@ -14,6 +14,9 @@ from datetime import datetime, timezone
 
 import httpx
 
+import job_matching
+import semantic_match
+
 GREENHOUSE_ORGS = {
     "groww": "Groww",
     "slice": "Slice",
@@ -146,40 +149,42 @@ async def all_openings(force: bool = False) -> tuple[list[dict], datetime]:
 
 
 def match_jobs(role: str, jobs: list[dict], limit: int = 12) -> list[dict]:
-    tokens = role_tokens(role)
-    # Roles built only from broad words (Cloud Security Engineer) need both words.
-    fallback = not tokens
-    if fallback:
-        tokens = role_tokens(role, keep_generic=True)
-    if not tokens:
-        return []
+    """Smart matching only: synonyms, typo tolerance and a relevance floor."""
+    return job_matching.rank_jobs(role, jobs, limit=limit)
 
-    scored = []
-    for job in jobs:
-        title = (job.get("title") or "").lower()
-        hits = [token for token in tokens if re.search(rf"\b{re.escape(token)}\b", title)]
-        if not hits:
-            continue
-        # A broad word on its own is not evidence: "product design" is not a VLSI job.
-        if fallback and len(hits) < 2:
-            continue
-        scored.append((len(hits), len(tokens) - len(hits), job))
 
-    scored.sort(key=lambda item: (-item[0], item[1], item[2]["company"]))
-    picked = [job for _, _, job in scored[:limit]]
-    return [
-        {**job, "matched_on": sorted({token for token in tokens if re.search(rf"\b{re.escape(token)}\b", (job.get("title") or "").lower())})}
-        for job in picked
-    ]
+_index_cache: dict[str, object] = {"key": None, "index": None}
+
+
+def _index_for(fetched_at: datetime, jobs: list[dict]) -> job_matching.Index:
+    key = fetched_at.isoformat()
+    if _index_cache["key"] != key or _index_cache["index"] is None:
+        _index_cache["key"] = key
+        _index_cache["index"] = job_matching.Index(jobs)
+    return _index_cache["index"]  # type: ignore[return-value]
 
 
 async def openings_for_role(role: str, limit: int = 12) -> dict:
     jobs, fetched_at = await all_openings()
-    matched = match_jobs(role, jobs, limit=limit)
+    index = _index_for(fetched_at, jobs)
+    titles = [job.get("title") or "" for job in jobs]
+
+    # Optional second opinion from a free embedding API. None means it is not
+    # configured or not answering; the panel then shows smart matching alone.
+    similarities = await semantic_match.role_similarities(role, titles)
+
+    matched = job_matching.rank(
+        role,
+        jobs,
+        index=index,
+        similarities=similarities,
+        limit=limit,
+    )
     return {
         "role": (role or "").strip(),
         "as_of": fetched_at.isoformat(),
         "scanned": len(jobs),
         "companies": sorted({job["company"] for job in jobs}),
+        "engine": "smart+semantic" if similarities else "smart",
         "jobs": matched,
     }
