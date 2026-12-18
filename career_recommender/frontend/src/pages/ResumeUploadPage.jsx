@@ -2060,6 +2060,7 @@ export default function ResumeUploadPage() {
                             >
                               <option value="IT & Software">IT & Software</option>
                               <option value="Data & Analytics">Data & Analytics</option>
+                              <option value="Electronics & Communication">Electronics &amp; Communication</option>
                               <option value="Digital Marketing">Digital Marketing</option>
                               <option value="Product Management">Product Management</option>
                               <option value="UI/UX Design">UI/UX Design</option>

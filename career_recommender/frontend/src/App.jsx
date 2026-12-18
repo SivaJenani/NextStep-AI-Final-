@@ -16,6 +16,7 @@ import RoadmapPage from "./pages/RoadmapPage";
 import SignupPage from "./pages/SignupPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import AdminLearningPage from "./pages/AdminLearningPage";
 import AdminSettingsPage from "./pages/AdminSettingsPage";
 import GovernmentExamsPage from "./pages/GovernmentExamsPage";
 
@@ -38,6 +39,7 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/admin/settings" element={<AdminSettingsPage />} />
+      <Route path="/admin/learning" element={<AdminLearningPage />} />
       <Route
         path="/chatbot"
         element={

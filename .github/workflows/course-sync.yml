@@ -1,0 +1,42 @@
+name: Course feed sync
+
+# Pulls the free course feeds that publish real official data:
+#   Microsoft Learn Catalog API (no auth), training.fru.dev, freeCodeCamp's repo.
+# Coursera, edX, NPTEL and the certifying bodies publish no free catalogue API,
+# so those stay curated entries with the daily link check.
+#
+# It runs here rather than in the backend because Microsoft's catalogue is a
+# 14 MB download and the Render free instance has 512 MB.
+#
+# Optional repository secrets, both free:
+#   NEXTSTEP_BACKEND_URL     e.g. https://nextstep-ai-final-backend.onrender.com
+#   NEXTSTEP_ADMIN_PASSWORD  the admin password already used by /admin/settings
+# With them set, the rows land in the learning_items table, de-duplicated by URL.
+
+on:
+  schedule:
+    - cron: "15 3 * * *"   # 08:45 IST, daily, after the link check
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync-courses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install httpx
+
+      - name: Sync the course feeds
+        env:
+          NEXTSTEP_BACKEND_URL: ${{ secrets.NEXTSTEP_BACKEND_URL }}
+          NEXTSTEP_ADMIN_PASSWORD: ${{ secrets.NEXTSTEP_ADMIN_PASSWORD }}
+        run: python career_recommender/backend/scripts/sync_courses.py

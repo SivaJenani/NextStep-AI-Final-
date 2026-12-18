@@ -307,6 +307,363 @@ ADJACENT_SKILL_HINTS = {
     "ui/ux": ["figma", "react"],
 }
 
+# Electronics & Communication vocabulary (added 2026-12-17 with the ECE roles).
+COMMON_SKILLS.update(
+    {
+        # Digital design and silicon
+        "electronics",
+        "digital electronics",
+        "circuit design",
+        "analog circuits",
+        "mixed-signal design",
+        "cmos",
+        "asic",
+        "fpga",
+        "verilog",
+        "systemverilog",
+        "vhdl",
+        "synthesis",
+        "static timing analysis",
+        "physical design",
+        "floorplanning",
+        "place and route",
+        "dft",
+        "scan insertion",
+        "atpg",
+        "uvm",
+        "formal verification",
+        "testbench",
+        "spice",
+        "cadence virtuoso",
+        "layout design",
+        "tcl",
+        "perl",
+        "xilinx vivado",
+        "quartus",
+        # Embedded, hardware and automotive
+        "embedded c",
+        "rtos",
+        "freertos",
+        "firmware",
+        "microcontrollers",
+        "embedded linux",
+        "pcb design",
+        "altium designer",
+        "kicad",
+        "schematic capture",
+        "hardware debugging",
+        "oscilloscope",
+        "emc/emi",
+        "serial protocols",
+        "can bus",
+        "autosar",
+        "automotive electronics",
+        "ecu",
+        "functional safety",
+        "iso 26262",
+        "robotics",
+        "ros",
+        "plc",
+        "industrial automation",
+        "sensors",
+        "motor control",
+        # IoT
+        "iot protocols",
+        "mqtt",
+        "lorawan",
+        "zigbee",
+        "bluetooth low energy",
+        # Communication and signal
+        "rf design",
+        "antenna design",
+        "wireless communication",
+        "signal processing",
+        "dsp",
+        "matlab",
+        "simulink",
+        "gnuradio",
+        "hfss",
+        "ansys",
+        "ads (keysight)",
+        "labview",
+        "link budget",
+        "telecom networks",
+        "network protocols",
+        "tcp/ip",
+        "networking",
+        "optical networks",
+        "5g",
+        "lte",
+        "satellite communication",
+        # Power and semiconductor process
+        "power electronics",
+        "dc-dc converters",
+        "semiconductor fabrication",
+        "wafer processing",
+        "cleanroom processes",
+        "device physics",
+        "yield analysis",
+        "statistics",
+    }
+)
+
+ECE_SKILL_FAMILIES = (
+    {
+        "name": "VLSI & Semiconductor",
+        "skills": [
+            "verilog",
+            "systemverilog",
+            "vhdl",
+            "asic",
+            "fpga",
+            "cmos",
+            "synthesis",
+            "static timing analysis",
+            "physical design",
+            "floorplanning",
+            "place and route",
+            "dft",
+            "scan insertion",
+            "atpg",
+            "uvm",
+            "formal verification",
+            "testbench",
+            "spice",
+            "cadence virtuoso",
+            "layout design",
+            "mixed-signal design",
+            "tcl",
+            "xilinx vivado",
+            "quartus",
+            "semiconductor fabrication",
+            "wafer processing",
+            "cleanroom processes",
+            "device physics",
+            "yield analysis",
+        ],
+    },
+    {
+        "name": "Embedded, Hardware & Networks",
+        "skills": [
+            "electronics",
+            "digital electronics",
+            "circuit design",
+            "analog circuits",
+            "embedded c",
+            "rtos",
+            "freertos",
+            "firmware",
+            "microcontrollers",
+            "embedded linux",
+            "pcb design",
+            "altium designer",
+            "kicad",
+            "schematic capture",
+            "hardware debugging",
+            "oscilloscope",
+            "emc/emi",
+            "serial protocols",
+            "can bus",
+            "autosar",
+            "automotive electronics",
+            "ecu",
+            "functional safety",
+            "iso 26262",
+            "robotics",
+            "ros",
+            "plc",
+            "industrial automation",
+            "sensors",
+            "motor control",
+            "iot protocols",
+            "mqtt",
+            "lorawan",
+            "zigbee",
+            "bluetooth low energy",
+            "rf design",
+            "antenna design",
+            "wireless communication",
+            "signal processing",
+            "dsp",
+            "matlab",
+            "simulink",
+            "gnuradio",
+            "hfss",
+            "ansys",
+            "ads (keysight)",
+            "labview",
+            "link budget",
+            "telecom networks",
+            "network protocols",
+            "tcp/ip",
+            "networking",
+            "optical networks",
+            "5g",
+            "lte",
+            "satellite communication",
+            "power electronics",
+            "dc-dc converters",
+        ],
+    },
+)
+
+SKILL_FAMILY_GROUPS = SKILL_FAMILY_GROUPS + ECE_SKILL_FAMILIES
+
+# Electrical, mechanical, civil and the newer software roles (added 2026-12-17, stage 1).
+COMMON_SKILLS.update(
+    {
+        # Electrical and energy
+        "electrical design", "autocad electrical", "etap", "switchgear", "cable sizing",
+        "protection coordination", "single line diagram", "lighting design", "earthing",
+        "ieee standards", "power systems", "load flow analysis", "fault analysis",
+        "transmission line", "distribution systems", "relay coordination", "scada",
+        "control systems", "pid control", "instrumentation", "loop tuning", "hmi",
+        "ladder logic", "solar pv", "renewable energy", "pv system design", "inverter",
+        "pv syst", "solar rooftop", "battery storage", "grid interconnection",
+        "energy audit", "net metering", "electrical maintenance", "preventive maintenance",
+        "troubleshooting", "motors", "vfd", "cable testing", "safety procedures",
+        "breakdown analysis", "ev powertrain", "battery management system",
+        "lithium-ion batteries", "charging infrastructure", "bms testing", "thermal management",
+        # Mechanical
+        "mechanical design", "solidworks", "catia", "gd&t", "dfm", "tolerance analysis",
+        "material selection", "machine design", "fea", "bill of materials", "cad/cam",
+        "nx", "mastercam", "cnc programming", "toolpath generation", "3d modeling",
+        "manufacturing processes", "lean manufacturing", "six sigma", "line balancing",
+        "production planning", "kaizen", "5s", "quality control", "cnc machining",
+        "statistical process control", "erp", "time study", "thermal engineering",
+        "heat transfer", "cfd", "ansys fluent", "hvac", "heat exchangers", "thermodynamics",
+        "cooling systems", "ic engines", "vehicle dynamics", "transmission systems",
+        "braking systems", "suspension", "emissions", "vehicle testing", "hvac design",
+        "heat load calculation", "duct design", "chillers", "ahu", "refrigeration",
+        "ashrae standards", "revit", "commissioning", "energy efficiency",
+        # Civil
+        "site execution", "construction management", "rcc", "surveying",
+        "bar bending schedule", "estimation", "vendor coordination", "concrete technology",
+        "project scheduling", "structural design", "staad pro", "etabs", "rcc design",
+        "steel design", "is codes", "load calculations", "seismic design",
+        "foundation design", "structural analysis", "quantity surveying", "costing",
+        "rate analysis", "boq preparation", "tendering", "contract management",
+        "measurement", "bill certification", "project cost control",
+        "transportation engineering", "highway design", "pavement design",
+        "traffic engineering", "mx road", "irc codes", "traffic simulation",
+        "road safety", "drainage design", "gis", "water resources", "hydrology",
+        "hydraulics", "dam engineering", "irrigation design", "storm water design",
+        "epanet", "swmm", "water treatment", "pumping systems", "hydraulic modeling",
+        "watershed analysis",
+        # Newer software roles
+        "mlops", "mlflow", "model deployment", "model monitoring", "feature store",
+        "genai", "prompt engineering", "langchain", "vector database", "fine-tuning",
+        "openai api", "evaluation", "statistics", "a/b testing", "observability",
+        "prometheus", "grafana", "incident management", "chaos engineering",
+        "sla management", "platform engineering", "developer experience", "helm",
+        "gitops", "cloud security", "zero trust", "compliance", "encryption",
+        "guardrails", "content design", "uav", "drone", "flight controller", "gps",
+        "propulsion", "regulations", "autocad", "documentation", "automotive engineering",
+        "feature engineering",
+    }
+)
+
+_SKILL_FAMILY_EXTRAS = {
+    "ML & AI": [
+        "mlops", "mlflow", "model deployment", "model monitoring", "feature store",
+        "genai", "prompt engineering", "langchain", "vector database", "fine-tuning",
+        "openai api", "evaluation",
+    ],
+    "Cloud & Delivery": [
+        "observability", "prometheus", "grafana", "incident management",
+        "chaos engineering", "sla management", "platform engineering",
+        "developer experience", "helm", "gitops",
+    ],
+    "Security & Quality": ["cloud security", "zero trust", "compliance", "encryption", "guardrails"],
+    "Data & BI": ["statistics", "a/b testing"],
+    "Core Professional": ["documentation"],
+}
+
+for _group in SKILL_FAMILY_GROUPS:
+    _extra = _SKILL_FAMILY_EXTRAS.get(_group["name"])
+    if _extra:
+        _group["skills"] = list(dict.fromkeys([*_group["skills"], *_extra]))
+
+ENGINEERING_SKILL_FAMILIES = (
+    {
+        "name": "Electrical & Energy",
+        "skills": [
+            "electrical design", "autocad electrical", "etap", "switchgear", "cable sizing",
+            "protection coordination", "single line diagram", "lighting design", "earthing",
+            "ieee standards", "power systems", "load flow analysis", "fault analysis",
+            "transmission line", "distribution systems", "relay coordination", "scada",
+            "control systems", "pid control", "instrumentation", "loop tuning", "hmi",
+            "ladder logic", "solar pv", "renewable energy", "pv system design", "inverter",
+            "pv syst", "solar rooftop", "battery storage", "grid interconnection",
+            "energy audit", "net metering", "electrical maintenance", "preventive maintenance",
+            "troubleshooting", "motors", "vfd", "cable testing", "safety procedures",
+            "breakdown analysis", "ev powertrain", "battery management system",
+            "lithium-ion batteries", "charging infrastructure", "bms testing", "thermal management",
+            "autocad",
+        ],
+    },
+    {
+        "name": "Mechanical & Manufacturing",
+        "skills": [
+            "mechanical design", "solidworks", "catia", "gd&t", "dfm", "tolerance analysis",
+            "material selection", "machine design", "fea", "bill of materials", "cad/cam",
+            "nx", "mastercam", "cnc programming", "toolpath generation", "3d modeling",
+            "manufacturing processes", "lean manufacturing", "six sigma", "line balancing",
+            "production planning", "kaizen", "5s", "quality control", "cnc machining",
+            "statistical process control", "erp", "time study", "thermal engineering",
+            "heat transfer", "cfd", "ansys fluent", "hvac", "heat exchangers",
+            "thermodynamics", "cooling systems", "ic engines", "vehicle dynamics",
+            "transmission systems", "braking systems", "suspension", "emissions",
+            "vehicle testing", "hvac design", "heat load calculation", "duct design",
+            "chillers", "ahu", "refrigeration", "ashrae standards", "revit",
+            "commissioning", "energy efficiency", "automotive engineering",
+        ],
+    },
+    {
+        "name": "Civil & Construction",
+        "skills": [
+            "site execution", "construction management", "rcc", "surveying",
+            "bar bending schedule", "estimation", "vendor coordination", "concrete technology",
+            "project scheduling", "structural design", "staad pro", "etabs", "rcc design",
+            "steel design", "is codes", "load calculations", "seismic design",
+            "foundation design", "structural analysis", "quantity surveying", "costing",
+            "rate analysis", "boq preparation", "tendering", "contract management",
+            "measurement", "bill certification", "project cost control",
+            "transportation engineering", "highway design", "pavement design",
+            "traffic engineering", "mx road", "irc codes", "traffic simulation",
+            "road safety", "drainage design", "gis", "water resources", "hydrology",
+            "hydraulics", "dam engineering", "irrigation design", "storm water design",
+            "epanet", "swmm", "water treatment", "pumping systems", "hydraulic modeling",
+            "watershed analysis",
+        ],
+    },
+)
+
+SKILL_FAMILY_GROUPS = SKILL_FAMILY_GROUPS + ENGINEERING_SKILL_FAMILIES
+
+MOBILE_SKILL_FAMILY = {
+    "name": "Mobile & App Development",
+    "skills": ["android", "ios development", "kotlin", "swift", "flutter", "react native", "firebase", "mobile ui"],
+}
+
+SKILL_FAMILY_GROUPS = SKILL_FAMILY_GROUPS + (MOBILE_SKILL_FAMILY,)
+
+# Skills that were missing from their family entirely, so gap analysis can place them.
+_MORE_FAMILY_EXTRAS = {
+    "Cloud & Delivery": ["ci/cd", "terraform", "cloud architecture", "operating systems"],
+    "Data & BI": ["airflow", "dbt", "etl", "spark", "kafka", "snowflake", "data warehouse", "data modeling"],
+    "ML & AI": ["transformers", "feature engineering", "content design"],
+    "VLSI & Semiconductor": ["perl"],
+    "Embedded, Hardware & Networks": ["drone", "uav", "flight controller", "gps", "propulsion", "regulations"],
+    "Core Professional": ["debugging"],
+}
+
+for _group in SKILL_FAMILY_GROUPS:
+    _extra = _MORE_FAMILY_EXTRAS.get(_group["name"])
+    if _extra:
+        _group["skills"] = list(dict.fromkeys([*_group["skills"], *_extra]))
+
+
 SKILL_TERM_LOOKUP = {skill: skill for skill in COMMON_SKILLS}
 SKILL_TERM_LOOKUP.update(SKILL_ALIASES)
 
@@ -1733,6 +2090,60 @@ ROLE_SKILL_REQUIREMENTS = {
 }
 
 
+# Electronics & Communication roles (added 2026-12-17). Every earlier role keeps
+# its exact requirement set; these are additional entries only.
+ROLE_SKILL_REQUIREMENTS.update(
+    {
+        "VLSI Design Engineer": {"verilog", "systemverilog", "vhdl", "digital electronics", "cmos", "asic", "fpga", "synthesis", "static timing analysis", "linux", "python", "git"},
+        "Physical Design Engineer": {"physical design", "floorplanning", "place and route", "static timing analysis", "synthesis", "cmos", "asic", "tcl", "perl", "linux", "python"},
+        "Design Verification Engineer": {"systemverilog", "uvm", "verilog", "testbench", "formal verification", "asic", "digital electronics", "python", "linux", "git"},
+        "VLSI Test / DFT Engineer": {"dft", "scan insertion", "atpg", "systemverilog", "verilog", "testbench", "asic", "python", "linux", "hardware debugging"},
+        "Analog / Mixed-Signal Design Engineer": {"analog circuits", "mixed-signal design", "spice", "cadence virtuoso", "layout design", "cmos", "circuit design", "matlab", "python", "electronics"},
+        "Embedded Systems Engineer": {"embedded c", "rtos", "freertos", "firmware", "microcontrollers", "c++", "electronics", "serial protocols", "embedded linux", "can bus", "git"},
+        "IoT Engineer": {"iot protocols", "mqtt", "lorawan", "zigbee", "bluetooth low energy", "embedded c", "microcontrollers", "sensors", "python", "firmware", "api"},
+        "Hardware / PCB Design Engineer": {"pcb design", "altium designer", "kicad", "schematic capture", "circuit design", "electronics", "emc/emi", "hardware debugging", "oscilloscope", "digital electronics"},
+        "Automotive Electronics / ECU Engineer": {"automotive electronics", "ecu", "can bus", "autosar", "embedded c", "functional safety", "iso 26262", "rtos", "microcontrollers", "matlab", "simulink"},
+        "Robotics & Automation Engineer": {"robotics", "ros", "python", "c++", "plc", "industrial automation", "sensors", "microcontrollers", "motor control", "linux", "matlab"},
+        "RF / Antenna Design Engineer": {"rf design", "antenna design", "wireless communication", "hfss", "ansys", "ads (keysight)", "signal processing", "matlab", "link budget", "electronics", "python"},
+        "Signal Processing (DSP) Engineer": {"signal processing", "dsp", "matlab", "python", "c++", "simulink", "gnuradio", "wireless communication", "embedded c", "fpga"},
+        "Telecom / Network Engineer": {"telecom networks", "network protocols", "tcp/ip", "networking", "5g", "lte", "optical networks", "linux", "python", "wireless communication"},
+        "Satellite & Space Communication Engineer": {"satellite communication", "link budget", "rf design", "wireless communication", "signal processing", "telecom networks", "matlab", "antenna design", "python", "hfss", "simulink"},
+        "Power Electronics Engineer": {"power electronics", "dc-dc converters", "motor control", "circuit design", "analog circuits", "electronics", "matlab", "simulink", "embedded c", "pcb design"},
+        "Semiconductor Process / Fabrication Engineer": {"semiconductor fabrication", "wafer processing", "device physics", "yield analysis", "cleanroom processes", "cmos", "electronics", "python", "statistics", "data analysis"},
+    }
+)
+
+# Electrical, mechanical, civil and newer software roles (added 2026-12-17, stage 1).
+ROLE_SKILL_REQUIREMENTS.update(
+    {
+        "Electrical Design Engineer": {"electrical design", "autocad electrical", "etap", "switchgear", "cable sizing", "protection coordination", "single line diagram", "lighting design", "earthing", "ieee standards", "autocad", "documentation"},
+        "Power Systems Engineer": {"power systems", "load flow analysis", "etap", "fault analysis", "protection coordination", "switchgear", "transmission line", "distribution systems", "relay coordination", "matlab", "python", "scada"},
+        "Control Systems Engineer": {"control systems", "pid control", "plc", "scada", "matlab", "simulink", "instrumentation", "sensors", "loop tuning", "hmi", "ladder logic", "industrial automation"},
+        "Renewable / Solar Energy Engineer": {"solar pv", "renewable energy", "pv system design", "inverter", "pv syst", "solar rooftop", "battery storage", "grid interconnection", "energy audit", "net metering", "autocad", "python"},
+        "Electrical Maintenance Engineer": {"electrical maintenance", "preventive maintenance", "troubleshooting", "switchgear", "motors", "vfd", "cable testing", "earthing", "safety procedures", "plc", "breakdown analysis", "documentation"},
+        "EV / Battery Engineer": {"ev powertrain", "battery management system", "lithium-ion batteries", "charging infrastructure", "motor control", "power electronics", "can bus", "bms testing", "thermal management", "matlab", "simulink", "functional safety"},
+        "Mechanical Design Engineer": {"mechanical design", "solidworks", "catia", "gd&t", "dfm", "tolerance analysis", "material selection", "machine design", "ansys", "fea", "bill of materials", "autocad"},
+        "CAD/CAM Engineer": {"cad/cam", "solidworks", "catia", "nx", "autocad", "mastercam", "cnc programming", "gd&t", "toolpath generation", "3d modeling", "dfm", "manufacturing processes"},
+        "Manufacturing / Production Engineer": {"manufacturing processes", "lean manufacturing", "six sigma", "line balancing", "production planning", "kaizen", "5s", "quality control", "cnc machining", "statistical process control", "erp", "time study"},
+        "Thermal Engineer": {"thermal engineering", "heat transfer", "cfd", "ansys fluent", "hvac", "heat exchangers", "thermodynamics", "cooling systems", "thermal management", "matlab", "simulink", "python"},
+        "Automobile Engineer": {"automotive engineering", "ic engines", "vehicle dynamics", "transmission systems", "braking systems", "suspension", "ev powertrain", "can bus", "catia", "solidworks", "emissions", "vehicle testing"},
+        "HVAC Engineer": {"hvac", "hvac design", "heat load calculation", "duct design", "chillers", "ahu", "refrigeration", "ashrae standards", "autocad", "revit", "commissioning", "energy efficiency"},
+        "Site Engineer": {"site execution", "construction management", "rcc", "surveying", "bar bending schedule", "quality control", "safety procedures", "autocad", "estimation", "vendor coordination", "concrete technology", "project scheduling"},
+        "Structural Design Engineer": {"structural design", "staad pro", "etabs", "rcc design", "steel design", "is codes", "load calculations", "seismic design", "foundation design", "structural analysis", "autocad", "revit"},
+        "Quantity Surveyor": {"quantity surveying", "estimation", "costing", "rate analysis", "boq preparation", "tendering", "contract management", "measurement", "bill certification", "project cost control", "autocad", "excel"},
+        "Transportation Engineer": {"transportation engineering", "highway design", "pavement design", "traffic engineering", "mx road", "irc codes", "traffic simulation", "road safety", "drainage design", "surveying", "gis", "autocad"},
+        "Water Resources Engineer": {"water resources", "hydrology", "hydraulics", "dam engineering", "irrigation design", "storm water design", "epanet", "swmm", "water treatment", "pumping systems", "hydraulic modeling", "watershed analysis"},
+        "MLOps Engineer": {"mlops", "mlflow", "docker", "kubernetes", "ci/cd", "model deployment", "model monitoring", "feature store", "python", "airflow", "terraform", "aws"},
+        "GenAI / LLM Engineer": {"llm", "rag", "prompt engineering", "langchain", "vector database", "fine-tuning", "openai api", "transformers", "agents", "evaluation", "python", "api"},
+        "Data Scientist": {"python", "sql", "statistics", "machine learning", "pandas", "numpy", "scikit-learn", "data visualization", "a/b testing", "feature engineering", "tableau", "excel"},
+        "Site Reliability Engineer": {"observability", "prometheus", "grafana", "kubernetes", "linux", "incident management", "ci/cd", "terraform", "chaos engineering", "sla management", "python", "docker"},
+        "Platform Engineer": {"platform engineering", "kubernetes", "terraform", "ci/cd", "docker", "aws", "linux", "developer experience", "helm", "gitops", "observability", "python"},
+        "Cloud Security Engineer": {"cloud security", "iam policies", "zero trust", "vulnerability assessment", "network security", "aws", "azure", "terraform", "siem tools", "compliance", "encryption", "incident response"},
+        "Prompt Engineer": {"prompt engineering", "llm", "rag", "evaluation", "guardrails", "agents", "vector database", "fine-tuning", "python", "api", "content design", "testing"},
+        "Drone / UAV Engineer": {"uav", "drone", "flight controller", "ros", "embedded c", "sensors", "gps", "pid control", "propulsion", "regulations", "python", "matlab"},
+    }
+)
+
 def suggest_roles_by_skills(user_skills: list[str], domain: str | None = None) -> list[dict]:
     normalized_user = set(normalize_skills(user_skills))
     role_scores = []
@@ -1766,7 +2177,17 @@ def suggest_roles_by_skills(user_skills: list[str], domain: str | None = None) -
             fallback_roles = ["Mobile App Developer"]
         elif "data engineer" in dom or "etl" in dom or "data platform" in dom:
             fallback_roles = ["Data Engineer"]
-        elif "systems" in dom or "embedded" in dom or "firmware" in dom:
+        elif "electronics" in dom or "ece" in dom or "vlsi" in dom or "semiconductor" in dom:
+            fallback_roles = ["VLSI Design Engineer", "Embedded Systems Engineer", "RF / Antenna Design Engineer"]
+        elif "telecom" in dom or "communication" in dom:
+            fallback_roles = ["Telecom / Network Engineer", "RF / Antenna Design Engineer"]
+        elif "electrical" in dom or "eee" in dom or "energy" in dom:
+            fallback_roles = ["Electrical Design Engineer", "Power Systems Engineer", "EV / Battery Engineer"]
+        elif "mechanical" in dom or "manufacturing" in dom or "automobile" in dom:
+            fallback_roles = ["Mechanical Design Engineer", "Manufacturing / Production Engineer", "CAD/CAM Engineer"]
+        elif "civil" in dom or "construction" in dom:
+            fallback_roles = ["Site Engineer", "Structural Design Engineer", "Quantity Surveyor"]
+        elif "systems" in dom:
             fallback_roles = ["Systems Engineer"]
         elif "frontend" in dom:
             fallback_roles = ["Frontend Developer", "UI/UX Designer"]
