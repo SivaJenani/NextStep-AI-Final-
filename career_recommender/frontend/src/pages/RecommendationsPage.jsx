@@ -323,9 +323,10 @@ function CompanyCard({ company }) {
 
 export default function RecommendationsPage() {
   const { user } = useAuth();
-  const [desiredRole, setDesiredRole] = useState("Backend Developer Intern");
+  const [desiredRole, setDesiredRole] = useState("");
   const [location, setLocation] = useState("India");
   const [mode, setMode] = useState("internship");
+  const [profileLoading, setProfileLoading] = useState(true);
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -412,19 +413,20 @@ export default function RecommendationsPage() {
     const controller = new AbortController();
     
     const init = async () => {
-      let r = "Backend Developer Intern";
-      let l = "India";
-      let m = "internship";
       try {
         const { data } = await client.get("/profile/view");
-        if (data.desired_role) { r = data.desired_role; setDesiredRole(r); }
-        if (data.location) { l = data.location; setLocation(l); }
-        if (data.mode) { m = data.mode; setMode(m); }
+        if (data.desired_role) { setDesiredRole(data.desired_role); }
+        if (data.location) { setLocation(data.location); }
+        if (data.mode) { setMode(data.mode); }
+        if (!data.desired_role) {
+          setMessage("Set a target role in your profile, or type one above, to see recommendations.");
+        }
       } catch (err) {
-        // Ignore if no profile
+        setMessage("Set a target role in your profile, or type one above, to see recommendations.");
+      } finally {
+        setProfileLoading(false);
+        setFiltersReady(true);
       }
-      
-      setFiltersReady(true);
     };
     
     init();
@@ -435,7 +437,7 @@ export default function RecommendationsPage() {
   // sync without sending a request for every character typed into the role or
   // location fields.
   useEffect(() => {
-    if (!filtersReady) return undefined;
+    if (!filtersReady || !desiredRole.trim()) return undefined;
 
     const controller = new AbortController();
     const timeout = window.setTimeout(() => {
@@ -555,6 +557,12 @@ export default function RecommendationsPage() {
             </button>
           ))}
         </div>
+
+        {profileLoading && (
+          <p className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-600">
+            Reading your saved profile...
+          </p>
+        )}
 
         {message && (
           <p className="mt-4 rounded-xl border border-orange-100 bg-orange-50/70 px-4 py-3 text-sm font-medium text-orange-700">
