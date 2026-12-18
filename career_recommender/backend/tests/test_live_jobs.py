@@ -254,3 +254,26 @@ def test_similarity_shape_handles_the_api_answers():
     pooled = semantic_match._flatten([[[0.2, 0.4], [0.0, 0.2]]], 1)
     assert pooled is not None and pooled[0] == pytest.approx([0.1, 0.3])
     assert semantic_match._flatten({"error": "loading"}, 1) is None
+
+
+def test_a_new_provider_is_one_class_behind_the_same_interface(monkeypatch):
+    class FakeProvider(semantic_match.EmbeddingProvider):
+        name = "fake"
+        key_env = ("FAKE_EMBED_KEY",)
+
+        async def embed(self, texts):
+            return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setitem(semantic_match.PROVIDERS, "fake", FakeProvider())
+    monkeypatch.setenv("FAKE_EMBED_KEY", "not-a-real-key")
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "fake")
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    semantic_match._vector_cache.clear()
+
+    assert semantic_match.active_provider().name == "fake"
+    result = _openings(monkeypatch)
+    assert result["engine"] == "smart+semantic"
+
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "not-a-provider")
+    assert semantic_match.active_provider() is None
+    monkeypatch.delenv("EMBEDDING_PROVIDER")

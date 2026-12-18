@@ -1,12 +1,19 @@
 """Semantic re-ranking for live openings, through a free hosted embedding API.
 
 Nothing here is required. Smart matching (job_matching.py) runs on its own and
-this module only makes it better: when the token is missing, the API is rate
+this module only makes it better: when there is no key, the provider is rate
 limited, the model is cold or the call times out, every function returns None
 and the caller keeps the smart-matching result. No error ever reaches the page.
 
-The token is read from the environment (Render env var ``HF_TOKEN``); it is
-never written into the repo.
+Providers
+---------
+One adapter per provider, all behind ``EmbeddingProvider``: a key environment
+variable and one ``embed()`` call. Adding a provider is one class and one line
+in ``PROVIDERS`` - nothing else in this module or in live_jobs.py changes.
+
+The key is read from the environment (a Render env var), never from the repo.
+``EMBEDDING_PROVIDER`` picks the provider by name; without it the first
+provider whose key is set wins.
 """
 
 from __future__ import annotations
@@ -20,12 +27,6 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-MODEL = os.getenv("HF_EMBEDDING_MODEL", DEFAULT_MODEL)
-
-ROUTER_URL = f"https://router.huggingface.co/hf-inference/models/{MODEL}/pipeline/feature-extraction"
-LEGACY_URL = f"https://api-inference.huggingface.co/models/{MODEL}"
-
 REQUEST_TIMEOUT = 8.0
 BATCH_SIZE = 32
 SIMILARITY_BUDGET = 3.0
@@ -35,23 +36,83 @@ _vector_cache: dict[str, list[float]] = {}
 _background: set[asyncio.Task] = set()
 
 
-def _token() -> str:
-    for name in ("HF_TOKEN", "HUGGINGFACE_API_TOKEN", "HUGGINGFACEHUB_API_TOKEN"):
-        value = (os.getenv(name) or "").strip()
-        if value:
-            return value
-    return ""
+class EmbeddingProvider:
+    """One hosted embedding API.
+
+    A provider only has to say which environment variables carry its key and
+    how to turn a batch of strings into a batch of vectors. It returns None -
+    never raises - when it cannot answer.
+    """
+
+    name = "provider"
+    key_env: tuple[str, ...] = ()
+    batch_size = BATCH_SIZE
+
+    def token(self) -> str:
+        for name in self.key_env:
+            value = (os.getenv(name) or "").strip()
+            if value:
+                return value
+        return ""
+
+    def available(self) -> bool:
+        return bool(self.token())
+
+    async def embed(self, texts: list[str]) -> list[list[float]] | None:  # pragma: no cover
+        raise NotImplementedError
+
+
+class HuggingFaceProvider(EmbeddingProvider):
+    """Hugging Face Inference Providers.
+
+    Free accounts now answer 402 ("purchase pre-paid credits"), so this path is
+    only live on an account that has credits or PRO. Kept because it is the
+    shape the feature was specified with, and it costs nothing when it is off.
+    """
+
+    name = "hf"
+    key_env = ("HF_TOKEN", "HUGGINGFACE_API_TOKEN", "HUGGINGFACEHUB_API_TOKEN")
+    model = os.getenv("HF_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+
+    def urls(self) -> list[str]:
+        return [
+            f"https://router.huggingface.co/hf-inference/models/{self.model}/pipeline/feature-extraction",
+        ]
+
+    async def embed(self, texts: list[str]) -> list[list[float]] | None:
+        payload = {
+            "inputs": texts[0] if len(texts) == 1 else texts,
+            "options": {"wait_for_model": True},
+        }
+        headers = {"Authorization": f"Bearer {self.token()}", "Content-Type": "application/json"}
+        return await _post_for_vectors(self.urls(), headers, payload, len(texts))
+
+
+PROVIDERS: dict[str, EmbeddingProvider] = {
+    HuggingFaceProvider.name: HuggingFaceProvider(),
+}
+
+
+def active_provider() -> EmbeddingProvider | None:
+    """The provider to use, or None when semantic matching is off."""
+    if os.getenv("LIVE_JOBS_SEMANTIC", "").strip().lower() in {"0", "off", "false", "no"}:
+        return None
+    wanted = (os.getenv("EMBEDDING_PROVIDER") or "").strip().lower()
+    if wanted:
+        provider = PROVIDERS.get(wanted)
+        return provider if provider and provider.available() else None
+    for provider in PROVIDERS.values():
+        if provider.available():
+            return provider
+    return None
 
 
 def enabled() -> bool:
-    """Semantic matching is on when a token exists and it was not switched off."""
-    if os.getenv("LIVE_JOBS_SEMANTIC", "").strip().lower() in {"0", "off", "false", "no"}:
-        return False
-    return bool(_token())
+    return active_provider() is not None
 
 
 def _flatten(payload, expected: int) -> list[list[float]] | None:
-    """Turn whatever the API returned into one vector per input."""
+    """Turn whatever an API returned into one vector per input."""
     if not isinstance(payload, list) or not payload:
         return None
 
@@ -82,18 +143,13 @@ def _flatten(payload, expected: int) -> list[list[float]] | None:
     return None
 
 
-async def _embed_once(texts: list[str]) -> list[list[float]] | None:
-    token = _token()
-    if not token or not texts:
-        return None
-
-    payload = {
-        "inputs": texts[0] if len(texts) == 1 else texts,
-        "options": {"wait_for_model": True},
-    }
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-
-    for url in (ROUTER_URL, LEGACY_URL):
+async def _post_for_vectors(
+    urls: list[str],
+    headers: dict[str, str],
+    payload: dict,
+    expected: int,
+) -> list[list[float]] | None:
+    for url in urls:
         try:
             async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
                 response = await client.post(url, json=payload, headers=headers)
@@ -104,7 +160,7 @@ async def _embed_once(texts: list[str]) -> list[list[float]] | None:
             logger.info("embedding endpoint %s answered %s", url, response.status_code)
             continue
         try:
-            vectors = _flatten(response.json(), len(texts))
+            vectors = _flatten(response.json(), expected)
         except ValueError:
             continue
         if vectors:
@@ -112,13 +168,25 @@ async def _embed_once(texts: list[str]) -> list[list[float]] | None:
     return None
 
 
+async def _embed_once(texts: list[str]) -> list[list[float]] | None:
+    provider = active_provider()
+    if not provider or not texts:
+        return None
+    return await provider.embed(texts)
+
+
 async def _embed(texts: list[str]) -> list[list[float]] | None:
     """Embed text, reusing anything already in the in-process cache."""
+    provider = active_provider()
+    if not provider:
+        return None
+
     missing = [text for text in texts if text not in _vector_cache]
     if missing:
         if len(_vector_cache) + len(missing) > MAX_CACHED_TEXTS:
             _vector_cache.clear()
-        batches = [missing[i:i + BATCH_SIZE] for i in range(0, len(missing), BATCH_SIZE)]
+        size = max(1, provider.batch_size)
+        batches = [missing[i:i + size] for i in range(0, len(missing), size)]
         results = await asyncio.gather(*(_embed_once(batch) for batch in batches))
         for batch, vectors in zip(batches, results):
             if not vectors:
