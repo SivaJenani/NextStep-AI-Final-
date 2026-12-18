@@ -1,8 +1,17 @@
 """Live openings from public, keyless job-board APIs.
 
-Greenhouse and Lever both publish an open board API per company, so no key and
-no scraping is involved. Results are cached in process for half an hour so a
-page refresh does not hit the feeds again.
+Greenhouse, Lever, Ashby and SmartRecruiters all publish an open board API per
+company, so no key and no scraping is involved. Results are cached in process
+for half an hour so a page refresh does not hit the feeds again.
+
+The companies here are Indian, and mostly South Indian (Chennai, Coimbatore,
+Bengaluru, Hyderabad, Kochi), including hardware, automotive and manufacturing
+employers so the electronics, mechanical, civil and electrical roles have real
+openings to match against - not just software boards.
+
+Every board below was read live before it was added: 200, JSON, real titles.
+A board that needs a key, blocks scripted reads or returns nothing readable was
+left out. Sources fail independently - one dead board never empties the panel.
 """
 
 from __future__ import annotations
@@ -23,6 +32,8 @@ GREENHOUSE_ORGS = {
     "glance": "Glance",
     "inmobi": "InMobi",
     "porter": "Porter",
+    "zenoti": "Zenoti",
+    "sigmoid": "Sigmoid",
 }
 
 LEVER_ORGS = {
@@ -34,80 +45,156 @@ LEVER_ORGS = {
     "fi": "Fi Money",
 }
 
+ASHBY_ORGS = {
+    "sarvam": "Sarvam AI",
+}
+
+# SmartRecruiters carries the engineering and manufacturing employers. These
+# boards are global, so they are read with the India filter; without it Bosch
+# alone would return thousands of postings from every country.
+SMARTRECRUITERS_ORGS = {
+    "BoschGroup": "Bosch",
+    "Continental": "Continental",
+    "Freshworks": "Freshworks",
+    "Swiggy": "Swiggy",
+}
+SMARTRECRUITERS_COUNTRY = "in"
+
 CACHE_TTL_SECONDS = 30 * 60
 REQUEST_TIMEOUT_SECONDS = 8.0
-
-# Only level and glue words are dropped from the role. The role nouns stay, and
-# the generic list below is what stops a title matching on "engineer" alone.
-_STOP_WORDS = {
-    "and", "the", "of", "for", "with", "senior", "junior", "lead", "principal",
-    "staff", "associate", "assistant", "trainee", "intern", "internship",
-    "sr", "jr", "role", "jobs", "job", "site",
-}
-
-# Words that appear in too many titles to prove a match on their own.
-_GENERIC_TOKENS = {
-    "design", "designer", "product", "system", "systems", "support", "operations",
-    "quality", "test", "testing", "sales", "marketing", "finance", "business",
-    "software", "cloud", "data", "hardware", "process", "maintenance", "project",
-    "content", "growth", "research", "services", "platform", "security",
-    "engineer", "engineering", "developer", "manager", "specialist", "consultant",
-    "architect", "executive", "officer", "analyst", "scientist", "designer",
-    "associate", "assistant",
-}
+SMARTRECRUITERS_PAGE_SIZE = 100
+SMARTRECRUITERS_MAX_PAGES = 10
 
 _cache: dict[str, object] = {"fetched_at": 0.0, "jobs": []}
 _lock = asyncio.Lock()
 
 
-def role_tokens(role: str, keep_generic: bool = False) -> list[str]:
-    """The words in a role that actually identify the work."""
-    words = re.split(r"[^a-z0-9+#]+", (role or "").lower())
-    tokens = [word for word in words if word and word not in _STOP_WORDS and len(word) > 1]
-    if not keep_generic:
-        tokens = [word for word in tokens if word not in _GENERIC_TOKENS]
-    return list(dict.fromkeys(tokens))
+def _job(company: str, title: str, location: str, url: str | None, posted, source: str) -> dict:
+    return {
+        "company": company,
+        "title": (title or "").strip(),
+        "location": (location or "").strip() or "India",
+        "url": url,
+        "posted": posted,
+        "source": source,
+    }
+
+
+def parse_greenhouse(payload: dict, company: str) -> list[dict]:
+    jobs = []
+    for job in payload.get("jobs", []) or []:
+        jobs.append(
+            _job(
+                company,
+                job.get("title") or "",
+                (job.get("location") or {}).get("name") or "India",
+                job.get("absolute_url"),
+                job.get("updated_at") or job.get("first_published"),
+                "Greenhouse",
+            )
+        )
+    return jobs
+
+
+def parse_lever(payload, company: str) -> list[dict]:
+    jobs = []
+    for job in payload if isinstance(payload, list) else []:
+        categories = job.get("categories") or {}
+        jobs.append(
+            _job(
+                company,
+                job.get("text") or "",
+                categories.get("location") or "India",
+                job.get("hostedUrl"),
+                job.get("createdAt"),
+                "Lever",
+            )
+        )
+    return jobs
+
+
+def parse_ashby(payload: dict, company: str) -> list[dict]:
+    jobs = []
+    for job in payload.get("jobs", []) or []:
+        location = job.get("location") or ""
+        if isinstance(location, dict):
+            location = location.get("name") or ""
+        jobs.append(
+            _job(
+                company,
+                job.get("title") or "",
+                location or "India",
+                job.get("jobUrl") or job.get("applyUrl"),
+                job.get("publishedAt"),
+                "Ashby",
+            )
+        )
+    return jobs
+
+
+def _tidy_location(location: str) -> str:
+    """"bangalore, , India" -> "bangalore, India"."""
+    parts = [part.strip() for part in str(location or "").split(",")]
+    cleaned = [part for part in parts if part]
+    return ", ".join(cleaned) or "India"
+
+
+def parse_smartrecruiters(payload: dict, company: str, token: str) -> list[dict]:
+    jobs = []
+    for job in payload.get("content", []) or []:
+        location = job.get("location") or {}
+        jobs.append(
+            _job(
+                company,
+                job.get("name") or "",
+                _tidy_location(location.get("fullLocation") or location.get("city") or "India"),
+                f"https://jobs.smartrecruiters.com/{token}/{job.get('id')}",
+                job.get("releasedDate"),
+                "SmartRecruiters",
+            )
+        )
+    return jobs
 
 
 async def _fetch_greenhouse(client: httpx.AsyncClient, token: str, company: str) -> list[dict]:
     url = f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=false"
     response = await client.get(url)
     response.raise_for_status()
-    payload = response.json()
-    jobs = []
-    for job in payload.get("jobs", []):
-        location = (job.get("location") or {}).get("name") or "India"
-        jobs.append(
-            {
-                "company": company,
-                "title": (job.get("title") or "").strip(),
-                "location": location,
-                "url": job.get("absolute_url"),
-                "posted": job.get("updated_at") or job.get("first_published"),
-                "source": "Greenhouse",
-            }
-        )
-    return jobs
+    return parse_greenhouse(response.json(), company)
 
 
 async def _fetch_lever(client: httpx.AsyncClient, token: str, company: str) -> list[dict]:
     url = f"https://api.lever.co/v0/postings/{token}?mode=json"
     response = await client.get(url)
     response.raise_for_status()
-    payload = response.json()
-    jobs = []
-    for job in payload if isinstance(payload, list) else []:
-        categories = job.get("categories") or {}
-        jobs.append(
-            {
-                "company": company,
-                "title": (job.get("text") or "").strip(),
-                "location": categories.get("location") or "India",
-                "url": job.get("hostedUrl"),
-                "posted": job.get("createdAt"),
-                "source": "Lever",
-            }
+    return parse_lever(response.json(), company)
+
+
+async def _fetch_ashby(client: httpx.AsyncClient, token: str, company: str) -> list[dict]:
+    url = f"https://api.ashbyhq.com/posting-api/job-board/{token}"
+    response = await client.get(url)
+    response.raise_for_status()
+    return parse_ashby(response.json(), company)
+
+
+async def _fetch_smartrecruiters(client: httpx.AsyncClient, token: str, company: str) -> list[dict]:
+    """Page through a SmartRecruiters board, India only."""
+    jobs: list[dict] = []
+    offset = 0
+    for _page in range(SMARTRECRUITERS_MAX_PAGES):
+        url = (
+            f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
+            f"?limit={SMARTRECRUITERS_PAGE_SIZE}&offset={offset}&country={SMARTRECRUITERS_COUNTRY}"
         )
+        response = await client.get(url)
+        response.raise_for_status()
+        payload = response.json()
+        page = parse_smartrecruiters(payload, company, token)
+        jobs.extend(page)
+        total = int(payload.get("totalFound") or 0)
+        offset += SMARTRECRUITERS_PAGE_SIZE
+        if not page or offset >= total:
+            break
     return jobs
 
 
@@ -117,6 +204,8 @@ async def _fetch_everything() -> list[dict]:
         tasks = [
             *[_fetch_greenhouse(client, token, company) for token, company in GREENHOUSE_ORGS.items()],
             *[_fetch_lever(client, token, company) for token, company in LEVER_ORGS.items()],
+            *[_fetch_ashby(client, token, company) for token, company in ASHBY_ORGS.items()],
+            *[_fetch_smartrecruiters(client, token, company) for token, company in SMARTRECRUITERS_ORGS.items()],
         ]
         results = await asyncio.gather(*tasks, return_exceptions=True)
     for result in results:

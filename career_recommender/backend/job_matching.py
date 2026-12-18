@@ -335,6 +335,15 @@ ROLE_ALIASES: dict[str, tuple[str, ...]] = {
 MAX_PHRASE_WORDS = 3
 
 
+# A few role names contain a broader role's phrase ("Embedded Systems
+# Engineer" contains "Systems Engineer"), which would let the broader role's
+# postings through. These roles name their own anchors instead.
+ANCHOR_OVERRIDES: dict[str, tuple[str, ...]] = {
+    "Embedded Systems Engineer": ("embedded", "iot"),
+    "Systems Engineer": ("systems_engineer",),
+}
+
+
 def _phrase_table() -> dict[str, str]:
     table: dict[str, str] = {}
     for concept, phrases in CONCEPTS.items():
@@ -491,6 +500,9 @@ def role_profile(role: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
 
     # A department word ("communication") can never be what makes a title a
     # match; only the role's own words and its synonyms can.
+    if name in ANCHOR_OVERRIDES:
+        return every, ANCHOR_OVERRIDES[name]
+
     anchors = tuple(dict.fromkeys(token for token in own if token not in GENERIC))
     if not anchors:
         # "Software Engineer" is built only from broad words; fall back to the

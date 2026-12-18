@@ -31,9 +31,19 @@ def titles(role, jobs=None):
 # Smart matching
 # ---------------------------------------------------------------------------
 
-def test_role_tokens_drop_level_words_but_keep_the_role_nouns():
-    assert live_jobs.role_tokens("Senior Site Reliability Engineer") == ["reliability"]
-    assert live_jobs.role_tokens("Backend Developer") == ["backend"]
+def test_a_role_is_reduced_to_its_distinctive_words():
+    _every, anchors = job_matching.role_profile("Senior Site Reliability Engineer")
+    assert "reliability" in anchors
+    assert "senior" not in anchors and "engineer" not in anchors
+    _every, anchors = job_matching.role_profile("Backend Developer")
+    assert anchors == ("backend",)
+
+
+def test_a_role_that_contains_a_broader_roles_name_keeps_its_own_anchor():
+    # "Embedded Systems Engineer" must not inherit the Systems Engineer board
+    _every, anchors = job_matching.role_profile("Embedded Systems Engineer")
+    assert "systems_engineer" not in anchors
+    assert "embedded" in anchors
 
 
 def test_matching_finds_the_real_role_and_ignores_generic_words():
@@ -277,3 +287,104 @@ def test_a_new_provider_is_one_class_behind_the_same_interface(monkeypatch):
     monkeypatch.setenv("EMBEDDING_PROVIDER", "not-a-provider")
     assert semantic_match.active_provider() is None
     monkeypatch.delenv("EMBEDDING_PROVIDER")
+
+
+# ---------------------------------------------------------------------------
+# The wider South India source list: parsers, paging and isolation
+# ---------------------------------------------------------------------------
+
+def test_ashby_board_is_read():
+    payload = {
+        "jobs": [
+            {"title": "Senior Mechanical Design Engineer", "location": "Bengaluru", "jobUrl": "https://jobs.ashbyhq.com/x/1"},
+            {"title": "Applied Research Engineer", "location": {"name": "Hybrid - Bengaluru"}, "jobUrl": "https://jobs.ashbyhq.com/x/2"},
+        ]
+    }
+    jobs = live_jobs.parse_ashby(payload, "Sarvam AI")
+    assert [job["title"] for job in jobs] == ["Senior Mechanical Design Engineer", "Applied Research Engineer"]
+    assert jobs[0]["source"] == "Ashby"
+    assert jobs[1]["location"] == "Hybrid - Bengaluru"
+    assert jobs[0]["company"] == "Sarvam AI"
+
+
+def test_smartrecruiters_board_is_read_with_a_clean_location_and_apply_link():
+    payload = {
+        "totalFound": 1,
+        "content": [
+            {
+                "id": "744000012345",
+                "name": "Mechanical Design Engineer (Specialist)",
+                "location": {"fullLocation": "bengaluru, , India", "city": "bengaluru"},
+                "releasedDate": "2026-12-10T09:00:00Z",
+            }
+        ],
+    }
+    jobs = live_jobs.parse_smartrecruiters(payload, "Bosch", "BoschGroup")
+    assert len(jobs) == 1
+    assert jobs[0]["title"] == "Mechanical Design Engineer (Specialist)"
+    assert jobs[0]["location"] == "bengaluru, India"
+    assert jobs[0]["url"] == "https://jobs.smartrecruiters.com/BoschGroup/744000012345"
+    assert jobs[0]["source"] == "SmartRecruiters"
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return self._payload
+
+
+class _PagingClient:
+    """Serves a 150-posting SmartRecruiters board in two pages."""
+
+    def __init__(self):
+        self.urls = []
+
+    async def get(self, url):
+        self.urls.append(url)
+        if "offset=0" in url:
+            rows = [
+                {"id": str(i), "name": f"Mechanical Design Engineer {i}", "location": {"fullLocation": "chennai, India"}}
+                for i in range(100)
+            ]
+        else:
+            rows = [
+                {"id": str(i), "name": f"Embedded Software Engineer {i}", "location": {"fullLocation": "coimbatore, India"}}
+                for i in range(100, 150)
+            ]
+        return _FakeResponse({"totalFound": 150, "content": rows})
+
+
+def test_a_large_board_is_paged_through():
+    client = _PagingClient()
+    jobs = asyncio.run(live_jobs._fetch_smartrecruiters(client, "BoschGroup", "Bosch"))
+    assert len(jobs) == 150
+    assert len(client.urls) == 2
+    assert "country=in" in client.urls[0]
+
+
+def test_one_dead_board_does_not_take_the_others_down(monkeypatch):
+    async def good(client, token, company):
+        return [{"company": company, "title": "Data Scientist", "location": "Bengaluru", "url": "https://example.com/1", "source": "Lever"}]
+
+    async def dead(client, token, company):
+        raise RuntimeError("board is down")
+
+    monkeypatch.setattr(live_jobs, "_fetch_greenhouse", dead)
+    monkeypatch.setattr(live_jobs, "_fetch_lever", good)
+    monkeypatch.setattr(live_jobs, "_fetch_ashby", good)
+    monkeypatch.setattr(live_jobs, "_fetch_smartrecruiters", dead)
+
+    jobs = asyncio.run(live_jobs._fetch_everything())
+    assert jobs
+    assert {job["company"] for job in jobs} == set(live_jobs.LEVER_ORGS.values()) | set(live_jobs.ASHBY_ORGS.values())
+
+
+def test_the_source_list_covers_hardware_and_manufacturing_not_only_software():
+    assert "BoschGroup" in live_jobs.SMARTRECRUITERS_ORGS
+    assert "Continental" in live_jobs.SMARTRECRUITERS_ORGS
+    assert live_jobs.SMARTRECRUITERS_COUNTRY == "in"
