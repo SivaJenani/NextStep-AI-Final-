@@ -19,6 +19,26 @@ import job_matching
 
 # company -> (url template, whether {query} is supported, departments served)
 CAREERS_PAGES: dict[str, dict] = {
+    "TCS": {
+        "url": "https://www.tcs.com/careers",
+        "query": False,
+        "departments": ("IT & Software", "Data & Analytics", "Engineering"),
+    },
+    "Infosys": {
+        "url": "https://career.infosys.com/joblist",
+        "query": False,
+        "departments": ("IT & Software", "Data & Analytics", "Engineering"),
+    },
+    "Cognizant": {
+        "url": "https://careers.cognizant.com/global/en/search-results?keywords={query}",
+        "query": True,
+        "departments": ("IT & Software", "Data & Analytics", "Engineering"),
+    },
+    "Ather Energy": {
+        "url": "https://www.atherenergy.com/careers",
+        "query": False,
+        "departments": ("Mechanical", "Electrical / EEE", "Electronics & Communication"),
+    },
     "Wipro": {
         "url": "https://careers.wipro.com/search/?q={query}",
         "query": True,
