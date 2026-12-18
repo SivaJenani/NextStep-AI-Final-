@@ -25,6 +25,8 @@ from env_config import load_backend_env
 load_backend_env()
 
 import career_content
+import career_links
+import catalog_store
 import live_jobs
 import models
 import schemas
@@ -131,9 +133,29 @@ app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 # ---------------------------------------------------------------------
 # Startup / Shutdown
 # ---------------------------------------------------------------------
+def seed_catalog():
+    """First-run seed of the job boards and the learning catalogue.
+
+    Both tables are content: after this runs once they are edited from the
+    admin screen, not from code.
+    """
+    try:
+        from database import SessionLocal
+
+        session = SessionLocal()
+        try:
+            boards = catalog_store.seed_job_boards(session)
+            items = catalog_store.seed_learning(session, career_content.seed_rows())
+            if boards or items:
+                logger.info("Seeded %d job boards and %d learning items.", boards, items)
+        finally:
+            session.close()
+    except Exception:
+        logger.exception("Could not seed the job board or learning tables")
 @app.on_event("startup")
 async def on_startup():
     init_db()
+    seed_catalog()
     start_scheduler()
 
     # Load DB jobs into semantic recommender (FAISS index build)
@@ -1620,9 +1642,15 @@ def career_learning(
     role: str = Query(..., min_length=2, max_length=120),
     domain: str = Query("", max_length=120),
     current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     """Skills, free courses and certificates for the role the person is targeting."""
-    content = career_content.get_role_learning(role, domain)
+    family = career_content.role_family(role, domain)
+    try:
+        items = catalog_store.learning_for_family(db, family)
+    except Exception:
+        items = None
+    content = career_content.get_role_learning(role, domain, items=items or None)
     if not content["role"]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Choose a role to see its learning path.")
     return content
@@ -2890,6 +2918,155 @@ from pydantic import BaseModel
 class OpenAIKeyUpdate(BaseModel):
     api_key: str
     admin_password: str
+
+# ---------------------------------------------------------------------
+# Admin: learning catalogue and job board health
+# ---------------------------------------------------------------------
+class AdminRequest(BaseModel):
+    admin_password: str
+
+
+class BoardPayload(BaseModel):
+    admin_password: str
+    company: str | None = None
+    platform: str | None = None
+    token: str | None = None
+    country: str | None = None
+    enabled: bool | None = None
+
+
+class LearningPayload(BaseModel):
+    admin_password: str
+    family: str | None = None
+    kind: str | None = None
+    name: str | None = None
+    provider: str | None = None
+    url: str | None = None
+    sort_order: int | None = None
+    enabled: bool | None = None
+
+
+def _require_admin(password: str | None) -> None:
+    expected = os.getenv("ADMIN_PASSWORD", "admin123")
+    if (password or "") != expected:
+        raise HTTPException(status_code=401, detail="Invalid admin password")
+
+
+@app.post("/admin/learning/list")
+def admin_learning_list(payload: AdminRequest, db: Session = Depends(get_db)):
+    """Every course and certificate, for the admin screen."""
+    _require_admin(payload.admin_password)
+    return {"items": catalog_store.list_learning(db)}
+
+
+@app.post("/admin/learning")
+def admin_learning_create(payload: LearningPayload, db: Session = Depends(get_db)):
+    _require_admin(payload.admin_password)
+    if not (payload.family and payload.kind in ("course", "certificate") and payload.name and payload.url):
+        raise HTTPException(status_code=400, detail="family, kind, name and url are required")
+    item = catalog_store.create_learning(
+        db,
+        family=payload.family,
+        kind=payload.kind,
+        name=payload.name,
+        provider=payload.provider,
+        url=payload.url,
+        sort_order=payload.sort_order,
+        enabled=True if payload.enabled is None else payload.enabled,
+    )
+    return item
+
+
+@app.patch("/admin/learning/{item_id}")
+def admin_learning_update(item_id: int, payload: LearningPayload, db: Session = Depends(get_db)):
+    _require_admin(payload.admin_password)
+    item = catalog_store.update_learning(
+        db,
+        item_id,
+        family=payload.family,
+        kind=payload.kind,
+        name=payload.name,
+        provider=payload.provider,
+        url=payload.url,
+        sort_order=payload.sort_order,
+        enabled=payload.enabled,
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="That item no longer exists.")
+    return item
+
+
+@app.delete("/admin/learning/{item_id}")
+def admin_learning_delete(item_id: int, admin_password: str = Query(""), db: Session = Depends(get_db)):
+    _require_admin(admin_password)
+    if not catalog_store.delete_learning(db, item_id):
+        raise HTTPException(status_code=404, detail="That item no longer exists.")
+    return {"deleted": True}
+
+
+@app.post("/admin/learning/health-check")
+async def admin_learning_health_check(payload: AdminRequest, db: Session = Depends(get_db)):
+    """Re-check every course and certificate link and record the result.
+
+    A 404 or 410 is recorded as dead and the item stops being shown; a 403 is
+    recorded as blocked and left visible, because the site is answering a bot
+    wall, not saying the page is gone.
+    """
+    _require_admin(payload.admin_password)
+    items = catalog_store.list_learning(db)
+    codes: dict[int, int | None] = {}
+
+    async with httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (compatible; NextStepLinkCheck/1.0)"}) as client:
+        semaphore = asyncio.Semaphore(8)
+
+        async def check(item):
+            async with semaphore:
+                try:
+                    response = await client.get(item["url"])
+                    codes[item["id"]] = response.status_code
+                except Exception:
+                    codes[item["id"]] = None
+
+        await asyncio.gather(*(check(item) for item in items))
+
+    summary = {"ok": 0, "dead": 0, "blocked": 0, "error": 0}
+    for item in items:
+        result = catalog_store.classify_status(codes.get(item["id"]))
+        summary[result] += 1
+        catalog_store.record_link_status(db, item["id"], result)
+    return {"checked": len(items), **summary}
+
+
+@app.post("/admin/boards/list")
+def admin_boards_list(payload: AdminRequest, db: Session = Depends(get_db)):
+    _require_admin(payload.admin_password)
+    return {"boards": catalog_store.list_boards(db)}
+
+
+@app.post("/admin/boards/{board_id}/toggle")
+def admin_board_toggle(board_id: int, payload: BoardPayload, db: Session = Depends(get_db)):
+    _require_admin(payload.admin_password)
+    board = catalog_store.set_board_enabled(db, board_id, bool(payload.enabled))
+    if not board:
+        raise HTTPException(status_code=404, detail="That board no longer exists.")
+    return board
+
+
+@app.post("/admin/boards/{board_id}/remove")
+def admin_board_remove(board_id: int, payload: AdminRequest, db: Session = Depends(get_db)):
+    _require_admin(payload.admin_password)
+    if not catalog_store.remove_board(db, board_id):
+        raise HTTPException(status_code=404, detail="That board no longer exists.")
+    return {"removed": True}
+
+
+@app.post("/admin/boards")
+def admin_board_add(payload: BoardPayload, db: Session = Depends(get_db)):
+    _require_admin(payload.admin_password)
+    if not (payload.company and payload.platform and payload.token):
+        raise HTTPException(status_code=400, detail="company, platform and token are required")
+    return catalog_store.add_board(db, payload.company, payload.platform, payload.token, payload.country)
+
 
 @app.post("/admin/config/openai")
 def update_openai_key(payload: OpenAIKeyUpdate):

@@ -73,6 +73,7 @@ export default function CareerContentPanel({ role, domain }) {
   const courses = content?.courses || [];
   const certificates = content?.certificates || [];
   const jobs = openings?.jobs || [];
+  const careersPages = openings?.careers_pages || [];
   const asOf = formatAsOf(openings?.as_of);
   const engine = openings?.engine || "smart";
   const engineNote =
@@ -137,6 +138,27 @@ export default function CareerContentPanel({ role, domain }) {
             </p>
           </div>
         )}
+
+        {careersPages.length ? (
+          <div className="mt-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Official careers pages</p>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Big employers whose boards we cannot read. These are their own career pages, not a live count - open one and
+              search this role there.
+            </p>
+            <ul className="mt-3 space-y-2">
+              {careersPages.map((page) => (
+                <LinkRow
+                  key={`careers-${page.company}`}
+                  href={page.url}
+                  title={page.company}
+                  meta={page.prefilled ? `Search pre-filled with "${role}"` : "Search this role on their careers site"}
+                  tag="Careers page"
+                />
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   );

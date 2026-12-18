@@ -313,3 +313,48 @@ class PasswordResetToken(Base):
     expires_at = Column(DateTime, nullable=False)
     used_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class JobBoard(Base):
+    """A company job board the live-openings fetch reads.
+
+    Kept in the database so a company can be added, paused or removed without a
+    code change, and so the refresh can record whether its board is answering.
+    """
+
+    __tablename__ = "job_boards"
+
+    id = Column(Integer, primary_key=True, index=True)
+    company = Column(String(120), nullable=False)
+    platform = Column(String(40), nullable=False)  # greenhouse | lever | ashby | smartrecruiters
+    token = Column(String(120), nullable=False)
+    country = Column(String(10), nullable=True)
+    enabled = Column(Boolean, default=True, nullable=False)
+    last_status = Column(String(20), nullable=True)  # ok | error
+    last_count = Column(Integer, default=0, nullable=False)
+    last_error = Column(String(255), nullable=True)
+    consecutive_failures = Column(Integer, default=0, nullable=False)
+    last_checked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class LearningItem(Base):
+    """A free course or a certificate shown for a role family.
+
+    Curated content, editable from the admin screen, with the last link check
+    recorded so a dead link can be dropped instead of rotting.
+    """
+
+    __tablename__ = "learning_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    family = Column(String(60), nullable=False, index=True)
+    kind = Column(String(20), nullable=False)  # course | certificate
+    name = Column(String(200), nullable=False)
+    provider = Column(String(120), nullable=True)
+    url = Column(String(500), nullable=False)
+    sort_order = Column(Integer, default=0, nullable=False)
+    enabled = Column(Boolean, default=True, nullable=False)
+    last_status = Column(String(20), nullable=True)  # ok | blocked | dead | error
+    last_checked_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

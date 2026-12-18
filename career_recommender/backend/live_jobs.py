@@ -23,42 +23,17 @@ from datetime import datetime, timezone
 
 import httpx
 
+import career_links
+import catalog_store
 import job_matching
 import semantic_match
 
-GREENHOUSE_ORGS = {
-    "groww": "Groww",
-    "slice": "Slice",
-    "glance": "Glance",
-    "inmobi": "InMobi",
-    "porter": "Porter",
-    "zenoti": "Zenoti",
-    "sigmoid": "Sigmoid",
-}
-
-LEVER_ORGS = {
-    "meesho": "Meesho",
-    "zeta": "Zeta",
-    "cred": "CRED",
-    "pocketfm": "Pocket FM",
-    "fampay": "FamPay",
-    "fi": "Fi Money",
-}
-
-ASHBY_ORGS = {
-    "sarvam": "Sarvam AI",
-}
-
-# SmartRecruiters carries the engineering and manufacturing employers. These
-# boards are global, so they are read with the India filter; without it Bosch
-# alone would return thousands of postings from every country.
-SMARTRECRUITERS_ORGS = {
-    "BoschGroup": "Bosch",
-    "Continental": "Continental",
-    "Freshworks": "Freshworks",
-    "Swiggy": "Swiggy",
-}
+# The board list itself lives in the job_boards table (seeded from
+# catalog_store.DEFAULT_BOARDS), so a company can be added or paused without a
+# code change. These constants only shape how a board is read.
 SMARTRECRUITERS_COUNTRY = "in"
+SMARTRECRUITERS_PAGE_SIZE = 100
+SMARTRECRUITERS_MAX_PAGES = 10
 
 CACHE_TTL_SECONDS = 30 * 60
 REQUEST_TIMEOUT_SECONDS = 8.0
@@ -177,14 +152,19 @@ async def _fetch_ashby(client: httpx.AsyncClient, token: str, company: str) -> l
     return parse_ashby(response.json(), company)
 
 
-async def _fetch_smartrecruiters(client: httpx.AsyncClient, token: str, company: str) -> list[dict]:
-    """Page through a SmartRecruiters board, India only."""
+async def _fetch_smartrecruiters(
+    client: httpx.AsyncClient,
+    token: str,
+    company: str,
+    country: str = SMARTRECRUITERS_COUNTRY,
+) -> list[dict]:
+    """Page through a SmartRecruiters board, filtered to one country."""
     jobs: list[dict] = []
     offset = 0
     for _page in range(SMARTRECRUITERS_MAX_PAGES):
         url = (
             f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
-            f"?limit={SMARTRECRUITERS_PAGE_SIZE}&offset={offset}&country={SMARTRECRUITERS_COUNTRY}"
+            f"?limit={SMARTRECRUITERS_PAGE_SIZE}&offset={offset}&country={country}"
         )
         response = await client.get(url)
         response.raise_for_status()
@@ -198,19 +178,59 @@ async def _fetch_smartrecruiters(client: httpx.AsyncClient, token: str, company:
     return jobs
 
 
+FETCHERS = {
+    "greenhouse": lambda client, board: _fetch_greenhouse(client, board["token"], board["company"]),
+    "lever": lambda client, board: _fetch_lever(client, board["token"], board["company"]),
+    "ashby": lambda client, board: _fetch_ashby(client, board["token"], board["company"]),
+    "smartrecruiters": lambda client, board: _fetch_smartrecruiters(
+        client, board["token"], board["company"], board.get("country") or SMARTRECRUITERS_COUNTRY
+    ),
+}
+
+
+def default_boards() -> list[dict]:
+    """The seeded list, used when there is no database to read."""
+    return [
+        {"id": None, "company": company, "platform": platform, "token": token, "country": country, "enabled": True}
+        for company, platform, token, country in catalog_store.DEFAULT_BOARDS
+    ]
+
+
+async def load_boards() -> list[dict]:
+    boards = await asyncio.to_thread(catalog_store.load_boards_without_session)
+    return boards if boards else default_boards()
+
+
+async def _fetch_board(client: httpx.AsyncClient, board: dict) -> list[dict]:
+    fetcher = FETCHERS.get(board["platform"])
+    if not fetcher:
+        raise ValueError(f"unknown platform {board['platform']}")
+    return await fetcher(client, board)
+
+
 async def _fetch_everything() -> list[dict]:
+    boards = await load_boards()
+    active = [board for board in boards if not catalog_store.should_skip(board)]
+
     jobs: list[dict] = []
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=True) as client:
-        tasks = [
-            *[_fetch_greenhouse(client, token, company) for token, company in GREENHOUSE_ORGS.items()],
-            *[_fetch_lever(client, token, company) for token, company in LEVER_ORGS.items()],
-            *[_fetch_ashby(client, token, company) for token, company in ASHBY_ORGS.items()],
-            *[_fetch_smartrecruiters(client, token, company) for token, company in SMARTRECRUITERS_ORGS.items()],
-        ]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-    for result in results:
+        results = await asyncio.gather(
+            *(_fetch_board(client, board) for board in active),
+            return_exceptions=True,
+        )
+
+    statuses: list[tuple[int, bool, int, str | None]] = []
+    for board, result in zip(active, results):
         if isinstance(result, list):
             jobs.extend(result)
+            if board.get("id"):
+                statuses.append((board["id"], True, len(result), None))
+        else:
+            error = str(result)[:200] if result else "no result"
+            if board.get("id"):
+                statuses.append((board["id"], False, 0, error))
+
+    await asyncio.to_thread(catalog_store.save_board_results, statuses)
     return jobs
 
 
@@ -255,6 +275,7 @@ def _index_for(fetched_at: datetime, jobs: list[dict]) -> job_matching.Index:
 
 async def openings_for_role(role: str, limit: int = 12) -> dict:
     jobs, fetched_at = await all_openings()
+    boards = await load_boards()
     index = _index_for(fetched_at, jobs)
     titles = [job.get("title") or "" for job in jobs]
 
@@ -276,4 +297,10 @@ async def openings_for_role(role: str, limit: int = 12) -> dict:
         "companies": sorted({job["company"] for job in jobs}),
         "engine": "smart+semantic" if similarities else "smart",
         "jobs": matched,
+        # Employers we cannot read live: their own careers page, never a count.
+        "careers_pages": career_links.links_for_role(
+            role,
+            exclude=tuple(board["company"] for board in boards),
+            limit=6,
+        ),
     }

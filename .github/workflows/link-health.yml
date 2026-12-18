@@ -1,0 +1,39 @@
+name: Learning link health
+
+# Courses and certificates are curated, not pulled live: none of the providers
+# publishes a free listing API. This job keeps the curation honest by checking
+# every link daily and failing loudly when one is gone.
+#
+# Optional repository secrets, both free:
+#   NEXTSTEP_BACKEND_URL     e.g. https://nextstep-ai-final-backend.onrender.com
+#   NEXTSTEP_ADMIN_PASSWORD  the admin password already used by /admin/settings
+# With them set, the run also records the result in the database, which is what
+# drops a dead link out of the app.
+
+on:
+  schedule:
+    - cron: "30 2 * * *"   # 08:00 IST, daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install
+        run: pip install httpx
+
+      - name: Check every course and certificate link
+        env:
+          NEXTSTEP_BACKEND_URL: ${{ secrets.NEXTSTEP_BACKEND_URL }}
+          NEXTSTEP_ADMIN_PASSWORD: ${{ secrets.NEXTSTEP_ADMIN_PASSWORD }}
+        run: python career_recommender/backend/scripts/check_links.py

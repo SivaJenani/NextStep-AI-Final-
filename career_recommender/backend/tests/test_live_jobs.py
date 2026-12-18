@@ -368,23 +368,35 @@ def test_a_large_board_is_paged_through():
 
 
 def test_one_dead_board_does_not_take_the_others_down(monkeypatch):
-    async def good(client, token, company):
-        return [{"company": company, "title": "Data Scientist", "location": "Bengaluru", "url": "https://example.com/1", "source": "Lever"}]
+    boards = [
+        {"id": 1, "company": "Good Co", "platform": "lever", "token": "good", "country": None,
+         "enabled": True, "consecutive_failures": 0},
+        {"id": 2, "company": "Dead Co", "platform": "greenhouse", "token": "dead", "country": None,
+         "enabled": True, "consecutive_failures": 0},
+    ]
 
-    async def dead(client, token, company):
-        raise RuntimeError("board is down")
+    async def fake_boards():
+        return boards
 
-    monkeypatch.setattr(live_jobs, "_fetch_greenhouse", dead)
-    monkeypatch.setattr(live_jobs, "_fetch_lever", good)
-    monkeypatch.setattr(live_jobs, "_fetch_ashby", good)
-    monkeypatch.setattr(live_jobs, "_fetch_smartrecruiters", dead)
+    async def fake_fetch(client, board):
+        if board["company"] == "Dead Co":
+            raise RuntimeError("board is down")
+        return [{"company": "Good Co", "title": "Data Scientist", "location": "Bengaluru",
+                 "url": "https://example.com/1", "source": "Lever"}]
+
+    saved = {}
+    monkeypatch.setattr(live_jobs, "load_boards", fake_boards)
+    monkeypatch.setattr(live_jobs, "_fetch_board", fake_fetch)
+    monkeypatch.setattr(live_jobs.catalog_store, "save_board_results", lambda results: saved.update({"rows": results}))
 
     jobs = asyncio.run(live_jobs._fetch_everything())
-    assert jobs
-    assert {job["company"] for job in jobs} == set(live_jobs.LEVER_ORGS.values()) | set(live_jobs.ASHBY_ORGS.values())
+    assert [job["company"] for job in jobs] == ["Good Co"]
+    assert (2, False, 0) in [row[:3] for row in saved["rows"]]
+    assert (1, True, 1) in [row[:3] for row in saved["rows"]]
 
 
 def test_the_source_list_covers_hardware_and_manufacturing_not_only_software():
-    assert "BoschGroup" in live_jobs.SMARTRECRUITERS_ORGS
-    assert "Continental" in live_jobs.SMARTRECRUITERS_ORGS
+    tokens = {(platform, token, country) for _company, platform, token, country in live_jobs.catalog_store.DEFAULT_BOARDS}
+    assert ("smartrecruiters", "BoschGroup", "in") in tokens
+    assert ("smartrecruiters", "Continental", "in") in tokens
     assert live_jobs.SMARTRECRUITERS_COUNTRY == "in"
