@@ -3057,8 +3057,10 @@ def delete_test_accounts(admin_password: str = Query(""), db: Session = Depends(
             continue
         held = {
             "bookmarks": db.query(models.Bookmark).filter(models.Bookmark.user_id == user.id).count(),
-            "applications": db.query(models.Application).filter(models.Application.user_id == user.id).count(),
             "tracked_jobs": db.query(models.TrackedJob).filter(models.TrackedJob.user_id == user.id).count(),
+            "recommendation_interactions": db.query(models.RecommendationInteraction)
+            .filter(models.RecommendationInteraction.user_id == user.id)
+            .count(),
         }
         if any(held.values()):
             skipped[email] = f"holds data, left alone: {held}"
