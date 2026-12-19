@@ -299,6 +299,9 @@ const profilePayload = (form) => {
 export default function ProfilePage() {
   const { user, setUser } = useAuth() || {};
   const [form, setForm] = useState(emptyForm);
+  // What the server actually has. The summary card reads this, never the draft
+  // in the form, so an edit that was not saved cannot look saved.
+  const [savedForm, setSavedForm] = useState(emptyForm);
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [alertEmail, setAlertEmail] = useState(user?.email || "");
   const [frequency, setFrequency] = useState("daily");
@@ -330,7 +333,7 @@ export default function ProfilePage() {
       timeoutTimer = window.setTimeout(() => controller.abort(), 45000);
       try {
         const { data } = await client.get("/profile/view", { signal: controller.signal });
-        setForm({
+        const loaded = {
           skills: (data.skills || []).join(", "),
           domain: data.domain || "",
           location: data.location || "",
@@ -344,7 +347,9 @@ export default function ProfilePage() {
           experience_level: data.experience_level || "",
           mode: data.mode || "",
           desired_role: data.desired_role || "",
-        });
+        };
+        setForm(loaded);
+        setSavedForm(loaded);
       } catch (error) {
         if (error.response?.status === 404) {
           // No saved profile yet: the empty form is the right answer.
@@ -398,9 +403,9 @@ export default function ProfilePage() {
   useEffect(() => () => window.clearTimeout(savedNoticeTimer.current), []);
 
   const skills = useMemo(() => splitSkills(form.skills), [form.skills]);
-  const completion = useMemo(() => computeCompletion(form), [form]);
+  const completion = useMemo(() => computeCompletion(savedForm), [savedForm]);
   const modeMismatchMessage = getOpportunityModeMismatch(form.mode, form.desired_role);
-  const targetLabel = titleCase(form.desired_role?.trim() || `${form.domain || "Career"} ${form.mode || "path"}`);
+  const targetLabel = titleCase(savedForm.desired_role?.trim() || `${savedForm.domain || "Career"} ${savedForm.mode || "path"}`);
   const roleOptions = useMemo(() => {
     const values = ROLE_OPTIONS_BY_DOMAIN[form.domain] || ALL_ROLE_OPTIONS;
     const options = values.map((value) => ({ value, label: value }));
@@ -509,6 +514,7 @@ export default function ProfilePage() {
       const { data: updatedUser } = await client.patch("/auth/profile", { full_name: trimmedName });
       setUser?.(updatedUser);
       await client.post("/profile/create", profilePayload(updatedForm));
+      setSavedForm(updatedForm);
       toast.success("Profile saved successfully.", {
         position: "top-center",
         duration: 2500,
@@ -620,15 +626,15 @@ export default function ProfilePage() {
                   </h2>
                   <p className="mt-2 text-base leading-7 text-slate-600">
                     Targeting <span className="font-semibold text-slate-950">{targetLabel}</span> in{" "}
-                    <span className="font-semibold text-slate-950">{form.location || "your preferred location"}</span>.
+                    <span className="font-semibold text-slate-950">{savedForm.location || "your preferred location"}</span>.
                   </p>
                 </div>
               </div>
 
               <div className="mt-6 flex flex-wrap gap-2">
-                <span className="muted-chip bg-blue-100 text-blue-900">{form.mode ? `${titleCase(form.mode)} focus` : "Mode not set"}</span>
-                <span className="muted-chip bg-emerald-100 text-emerald-900">{titleCase(form.experience_level || "Experience not set")}</span>
-                <span className="muted-chip bg-slate-100 text-slate-700">{form.domain || "Domain not set"}</span>
+                <span className="muted-chip bg-blue-100 text-blue-900">{savedForm.mode ? `${titleCase(savedForm.mode)} focus` : "Mode not set"}</span>
+                <span className="muted-chip bg-emerald-100 text-emerald-900">{titleCase(savedForm.experience_level || "Experience not set")}</span>
+                <span className="muted-chip bg-slate-100 text-slate-700">{savedForm.domain || "Domain not set"}</span>
               </div>
             </div>
           </div>

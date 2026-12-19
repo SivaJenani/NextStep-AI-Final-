@@ -3031,6 +3031,48 @@ def admin_learning_delete(item_id: int, admin_password: str = Query(""), db: Ses
     return {"deleted": True}
 
 
+# The two throwaway accounts an agent created while verifying the live site.
+# This endpoint exists only to remove them: it will not delete any other
+# address, it refuses an account that holds real work, and it is safe to leave
+# in place because it can never match anything else.
+TEST_ACCOUNT_EMAILS = (
+    "jenanishine07+nextstepverify@gmail.com",
+    "nextstep.audit.verify@gmail.com",
+)
+
+
+@app.post("/admin/users/delete-test-accounts")
+def delete_test_accounts(admin_password: str = Query(""), db: Session = Depends(get_db)):
+    _require_admin(admin_password)
+    before = {
+        "users": db.query(models.User).count(),
+        "profiles": db.query(models.Profile).count(),
+    }
+    deleted: list[str] = []
+    skipped: dict[str, str] = {}
+    for email in TEST_ACCOUNT_EMAILS:
+        user = db.query(models.User).filter(models.User.email == email).first()
+        if not user:
+            skipped[email] = "no such account"
+            continue
+        held = {
+            "bookmarks": db.query(models.Bookmark).filter(models.Bookmark.user_id == user.id).count(),
+            "applications": db.query(models.Application).filter(models.Application.user_id == user.id).count(),
+            "tracked_jobs": db.query(models.TrackedJob).filter(models.TrackedJob.user_id == user.id).count(),
+        }
+        if any(held.values()):
+            skipped[email] = f"holds data, left alone: {held}"
+            continue
+        db.delete(user)
+        deleted.append(email)
+    db.commit()
+    after = {
+        "users": db.query(models.User).count(),
+        "profiles": db.query(models.Profile).count(),
+    }
+    return {"deleted": deleted, "skipped": skipped, "before": before, "after": after}
+
+
 @app.post("/admin/learning/health-check")
 async def admin_learning_health_check(payload: AdminRequest, db: Session = Depends(get_db)):
     """Re-check every course and certificate link and record the result.
