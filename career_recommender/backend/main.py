@@ -1871,30 +1871,56 @@ def get_roadmap_achievements(
     return schemas.AchievementOut(badges=progress.achievements or [])
 
 @app.get("/roadmap/company-recommendations", response_model=list[schemas.CompanyReadinessOut])
-def company_recommendations(
+async def company_recommendations(
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    progress = get_or_create_progress(db, current_user.id)
+    """Companies that are actually hiring for this role right now.
+
+    Read from the same job boards the openings panel uses. Nothing here is
+    invented: no made-up employers, no guessed salaries, no fixed match scores.
+    If the boards return nothing for the role, the list is empty and the page
+    says so.
+    """
     profile = db.query(models.Profile).filter(models.Profile.user_id == current_user.id).first()
-    desired_role = profile.desired_role if profile else "Developer"
-    role_lower = desired_role.lower()
-    if "fullstack" in role_lower or "full stack" in role_lower:
-        companies = [
-            {"company_name": "Stripe", "match_percentage": 92.0, "required_skills": ["React", "Node.js", "APIs"], "missing_skills": ["TypeScript"], "expected_salary": "$135k - $160k", "hiring_trend": "Growing rapidly", "learning_priority": "High"},
-            {"company_name": "Canva", "match_percentage": 88.0, "required_skills": ["React", "CSS", "Vanilla JS"], "missing_skills": ["Figma"], "expected_salary": "$120k - $145k", "hiring_trend": "Active hiring", "learning_priority": "Medium"}
-        ]
-    elif "backend" in role_lower:
-        companies = [
-            {"company_name": "HashiCorp", "match_percentage": 90.0, "required_skills": ["FastAPI", "Docker", "PostgreSQL"], "missing_skills": ["Kubernetes"], "expected_salary": "$140k - $170k", "hiring_trend": "Highly competitive", "learning_priority": "High"},
-            {"company_name": "Supabase", "match_percentage": 85.0, "required_skills": ["PostgreSQL", "Node.js", "REST API"], "missing_skills": ["Docker"], "expected_salary": "$130k - $155k", "hiring_trend": "Growing", "learning_priority": "High"}
-        ]
-    else:
-        companies = [
-            {"company_name": "TechCorp Solutions", "match_percentage": 85.0, "required_skills": ["Javascript", "Git", "SQL"], "missing_skills": ["React"], "expected_salary": "$85k - $105k", "hiring_trend": "Steady", "learning_priority": "High"},
-            {"company_name": "NextGen Innovations", "match_percentage": 78.0, "required_skills": ["Python", "SQL", "APIs"], "missing_skills": ["Docker"], "expected_salary": "$90k - $115k", "hiring_trend": "Active", "learning_priority": "Medium"}
-        ]
-    return [schemas.CompanyReadinessOut(**c) for c in companies]
+    role = (profile.desired_role if profile else "") or ""
+    if not role.strip():
+        return []
+
+    try:
+        feed = await live_jobs.openings_for_role(role, limit=24)
+    except Exception:
+        logger.exception("Could not read the job boards for company readiness")
+        return []
+
+    by_company: dict[str, list[dict]] = {}
+    for job in feed.get("jobs") or []:
+        name = (job.get("company") or "").strip()
+        if name:
+            by_company.setdefault(name, []).append(job)
+
+    ranked = sorted(
+        by_company.items(),
+        key=lambda item: -max(float(job.get("score") or 0) for job in item[1]),
+    )[:4]
+
+    out: list[schemas.CompanyReadinessOut] = []
+    for company, jobs in ranked:
+        top = max(jobs, key=lambda job: float(job.get("score") or 0))
+        out.append(
+            schemas.CompanyReadinessOut(
+                company_name=company,
+                match_percentage=round(float(top.get("score") or 0) * 100, 1),
+                required_skills=[s for s in (top.get("matched_on") or [])][:6],
+                missing_skills=[],
+                expected_salary="Not listed on the job board",
+                hiring_trend=f"{len(jobs)} open role{'s' if len(jobs) != 1 else ''} right now",
+                learning_priority="",
+                sample_url=top.get("url"),
+                sample_title=top.get("title"),
+            )
+        )
+    return out
 
 @app.get("/roadmap/mentor-suggestion", response_model=schemas.DailyMentorOut)
 def daily_mentor_suggestion(

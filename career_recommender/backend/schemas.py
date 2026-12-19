@@ -1121,6 +1121,8 @@ class CompanyReadinessOut(BaseModel):
     expected_salary: str
     hiring_trend: str
     learning_priority: str
+    sample_url: str | None = None
+    sample_title: str | None = None
 
 
 class DailyMentorOut(BaseModel):

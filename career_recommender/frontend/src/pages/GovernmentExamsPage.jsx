@@ -238,6 +238,9 @@ export default function GovernmentExamsPage() {
           <div>
             <h2 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">Find government exams that fit your profile.</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">Filter Union and State Government opportunities by degree, selection process, gender, and special category.</p>
+            <p className="mt-3 max-w-2xl rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs leading-5 text-slate-300">
+              This is a bundled list we keep inside the app, last updated 16 October 2026 - not a live vacancy feed. Dates, fees and vacancy counts change; confirm them on the official notification before you apply.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2 text-sm"><div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3"><strong>{displayedExams.length}</strong> matching opportunities</div><button type="button" onClick={() => setShowSavedOnly((current) => !current)} className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 transition hover:bg-white/15"><strong>{savedIds.length}</strong> saved - {showSavedOnly ? "Show matches" : "View saved"}</button></div>
         </div>

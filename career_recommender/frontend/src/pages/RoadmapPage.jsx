@@ -2920,14 +2920,14 @@ return (
           {/* Daily AI Mentor Card */}
           <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_18px_40px_rgba(17,17,17,0.06)] flex flex-col justify-between">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.25em] text-blue-600">Daily AI Mentor Advice</p>
-              <h3 className="mt-3 text-xl font-bold text-slate-950">Today's Guidance Suggestion</h3>
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-blue-600">Daily practice nudge</p>
+              <h3 className="mt-3 text-xl font-bold text-slate-950">One thing to do today</h3>
               <p className="mt-4 text-sm leading-7 text-slate-600 italic">
                 "{mentorSuggestion?.suggestion || "Maintain standard engineering practices and build your clean code portfolio milestones to impress hiring teams."}"
               </p>
             </div>
             <div className="mt-6 text-xs text-slate-400">
-              Generated: {mentorSuggestion?.date || new Date().toLocaleDateString()}
+              Picked for {mentorSuggestion?.date || new Date().toLocaleDateString()} from a fixed list of practice tips - not AI-generated.
             </div>
           </div>
 
@@ -3034,7 +3034,8 @@ return (
       {roadmap && companies.length > 0 && (
         <section className="rounded-[28px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-[0_18px_40px_rgba(17,17,17,0.06)] print:hidden">
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-indigo-600 dark:text-indigo-400">Company Readiness Match</p>
-          <h3 className="mt-3 text-2xl font-bold text-slate-950 dark:text-slate-100">Recommended Hiring Positions</h3>
+          <h3 className="mt-3 text-2xl font-bold text-slate-950 dark:text-slate-100">Companies hiring for this role now</h3>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Read from the companies' own job boards a moment ago. Match is how closely the posting's title and department fit your target role.</p>
           
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {companies.map((comp) => (
@@ -3047,20 +3048,27 @@ return (
                 </div>
                 
                 <div className="space-y-1.5 text-sm">
-                  <div><span className="text-slate-500 dark:text-slate-400 font-semibold">Expected Salary:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{comp.expected_salary}</span></div>
-                  <div><span className="text-slate-500 dark:text-slate-400 font-semibold">Hiring Trend:</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{comp.hiring_trend}</span></div>
-                  <div><span className="text-slate-500 dark:text-slate-400 font-semibold">Learning Priority:</span> <span className="font-bold text-amber-600 dark:text-amber-400">{comp.learning_priority}</span></div>
+                  <div><span className="text-slate-500 dark:text-slate-400 font-semibold">Open right now:</span> <span className="font-bold text-emerald-600 dark:text-emerald-400">{comp.hiring_trend}</span></div>
+                  {comp.sample_title && (
+                    <div><span className="text-slate-500 dark:text-slate-400 font-semibold">Example role:</span> <span className="font-bold text-slate-800 dark:text-slate-200">{comp.sample_title}</span></div>
+                  )}
+                  {comp.sample_url && (
+                    <div>
+                      <a href={comp.sample_url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-indigo-600 underline dark:text-indigo-400">Open the posting</a>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-3 border-t dark:border-slate-700 pt-3 mt-3">
                   <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Required Skills Met</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Matched on</span>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {comp.required_skills?.map(s => (
                         <span key={s} className="bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-300 rounded-full px-2.5 py-1 text-xs font-bold">{s}</span>
                       ))}
                     </div>
                   </div>
+                  {comp.missing_skills?.length > 0 && (
                   <div>
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">Missing Skills</span>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -3069,6 +3077,7 @@ return (
                       ))}
                     </div>
                   </div>
+                  )}
                 </div>
               </div>
             ))}
