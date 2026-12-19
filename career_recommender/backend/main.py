@@ -3055,12 +3055,12 @@ def delete_test_accounts(admin_password: str = Query(""), db: Session = Depends(
         if not user:
             skipped[email] = "no such account"
             continue
+        # Only real work counts as data worth protecting: a saved job or a
+        # tracked application. Recommendation views are telemetry the page
+        # writes on its own and go with the account.
         held = {
             "bookmarks": db.query(models.Bookmark).filter(models.Bookmark.user_id == user.id).count(),
             "tracked_jobs": db.query(models.TrackedJob).filter(models.TrackedJob.user_id == user.id).count(),
-            "recommendation_interactions": db.query(models.RecommendationInteraction)
-            .filter(models.RecommendationInteraction.user_id == user.id)
-            .count(),
         }
         if any(held.values()):
             skipped[email] = f"holds data, left alone: {held}"
