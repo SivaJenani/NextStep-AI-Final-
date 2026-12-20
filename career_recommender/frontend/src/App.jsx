@@ -1,24 +1,37 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import AppShell from "./components/AppShell";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ExploreRoute from "./components/GuestPreview";
-import BookmarkTrackerPage from "./pages/BookmarkTrackerPage";
-import ChatbotPage from "./pages/ChatbotPage";
-import DashboardPage from "./pages/DashboardPage";
-import HomePage from "./pages/HomePage";
-import ApplyJob from "./pages/ApplyJob";
-import LoginPage from "./pages/LoginPage";
-import ProfilePage from "./pages/ProfilePage";
-import RecommendationsPage from "./pages/RecommendationsPage";
-import ResumeUploadPage from "./pages/ResumeUploadPage";
-import RoadmapPage from "./pages/RoadmapPage";
-import SignupPage from "./pages/SignupPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import AdminLearningPage from "./pages/AdminLearningPage";
-import AdminSettingsPage from "./pages/AdminSettingsPage";
-import GovernmentExamsPage from "./pages/GovernmentExamsPage";
+
+const HomePage = lazy(() => import("./pages/HomePage"));
+const AdminLearningPage = lazy(() => import("./pages/AdminLearningPage"));
+const AdminSettingsPage = lazy(() => import("./pages/AdminSettingsPage"));
+const ApplyJob = lazy(() => import("./pages/ApplyJob"));
+const BookmarkTrackerPage = lazy(() => import("./pages/BookmarkTrackerPage"));
+const ChatbotPage = lazy(() => import("./pages/ChatbotPage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+const GovernmentExamsPage = lazy(() => import("./pages/GovernmentExamsPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const RecommendationsPage = lazy(() => import("./pages/RecommendationsPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const ResumeUploadPage = lazy(() => import("./pages/ResumeUploadPage"));
+const RoadmapPage = lazy(() => import("./pages/RoadmapPage"));
+const SignupPage = lazy(() => import("./pages/SignupPage"));
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center px-6 py-16">
+      <div className="flex items-center gap-3 text-sm font-medium text-[var(--app-muted)]">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--app-border)] border-t-[#ff6a1a]" />
+        Loading...
+      </div>
+    </div>
+  );
+}
 
 function AppShellRoutes() {
   return (
@@ -32,6 +45,7 @@ export default function App() {
   return (
     <>
       <Toaster position="bottom-right" />
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<HomePage />} />
       <Route path="/signup" element={<SignupPage />} />
@@ -132,6 +146,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+      </Suspense>
     </>
   );
 }
