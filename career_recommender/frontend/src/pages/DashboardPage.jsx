@@ -22,6 +22,21 @@ import JourneySnapshot from "../components/dashboard/JourneySnapshot";
 import { EmptyState } from "../components/dashboard/shared";
 import { buildDashboardModel, DEFAULT_FILTERS } from "../components/dashboard/model";
 
+// Dashboard data does not change second to second: keep it for a minute so a
+// route change or a back button does not pay for it again.
+const DASHBOARD_CACHE_TTL_MS = 60 * 1000;
+const dashboardCache = new Map();
+function cachedGet(url) {
+  const hit = dashboardCache.get(url);
+  if (hit && Date.now() - hit.at < DASHBOARD_CACHE_TTL_MS) {
+    return Promise.resolve(hit.response);
+  }
+  return client.get(url).then((response) => {
+    dashboardCache.set(url, { at: Date.now(), response });
+    return response;
+  });
+}
+
 export default function DashboardPage({ view = "dashboard" }) {
   const { user } = useAuth();
   const [dashboard, setDashboard] = useState(null);
@@ -48,47 +63,53 @@ export default function DashboardPage({ view = "dashboard" }) {
   } : DEFAULT_FILTERS;
 
   useEffect(() => {
-    const loadDashboardAndProfile = async () => {
+    let alive = true;
+
+    // The page paints as soon as the dashboard data is in. The profile and the
+    // roadmap progress fill in behind it instead of holding the whole page back.
+    const load = async () => {
       setLoading(true);
       try {
-        const [dashboardRes, profileRes, roadmapRes] = await Promise.allSettled([
-          client.get("/dashboard/skills"),
-          client.get("/profile/view"),
-          client.get("/roadmap/progress"),
-        ]);
-
-        if (dashboardRes.status === "fulfilled") {
-          setDashboard(dashboardRes.value.data);
-        } else {
-          setMessage(getApiErrorMessage(dashboardRes.reason, "Unable to load dashboard."));
-        }
-
-        if (profileRes.status === "fulfilled" && profileRes.value.data) {
-          const profile = profileRes.value.data;
-          setProfile(profile);
-          const capitalize = (str) => {
-            if (!str) return "";
-            return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
-          };
-          setFilters((prev) => ({
-            ...prev,
-            targetRole: profile.desired_role || "All roles",
-            experienceLevel: capitalize(profile.experience_level) || "All levels",
-            industry: profile.domain || "All industries",
-            location: capitalize(profile.location) || "All locations",
-          }));
-        }
-
-        if (roadmapRes.status === "fulfilled") {
-          setRoadmapProgress(roadmapRes.value.data);
-        }
+        const dashboardRes = await cachedGet("/dashboard/skills");
+        if (!alive) return;
+        setDashboard(dashboardRes.data);
       } catch (error) {
-        setMessage("An error occurred while loading dashboard data.");
+        if (alive) setMessage(getApiErrorMessage(error, "Unable to load dashboard."));
       } finally {
-        setLoading(false);
+        if (alive) setLoading(false);
+      }
+
+      const [profileRes, roadmapRes] = await Promise.allSettled([
+        cachedGet("/profile/view"),
+        cachedGet("/roadmap/progress"),
+      ]);
+      if (!alive) return;
+
+      if (profileRes.status === "fulfilled" && profileRes.value.data) {
+        const profile = profileRes.value.data;
+        setProfile(profile);
+        const capitalize = (str) => {
+          if (!str) return "";
+          return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+        };
+        setFilters((prev) => ({
+          ...prev,
+          targetRole: profile.desired_role || "All roles",
+          experienceLevel: capitalize(profile.experience_level) || "All levels",
+          industry: profile.domain || "All industries",
+          location: capitalize(profile.location) || "All locations",
+        }));
+      }
+
+      if (roadmapRes.status === "fulfilled") {
+        setRoadmapProgress(roadmapRes.value.data);
       }
     };
-    loadDashboardAndProfile();
+
+    load();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const model = useMemo(() => buildDashboardModel(dashboard, filters), [dashboard, filters]);
